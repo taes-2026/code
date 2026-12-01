@@ -1,5 +1,7 @@
 import { find, save, subscribe as subscribeStored } from '@/lib/storage'
 import { isIngredientMatch, normalizeName } from '@/domain/overlap'
+import { create as createPantryItem } from '@/services/items'
+import type { InventoryItem, ItemForm } from '@/types/item'
 import type { ShoppingListItem } from '@/types/shoppingList'
 
 export function findAllShoppingItems(): ShoppingListItem[] {
@@ -105,6 +107,22 @@ export function toggleShoppingItem(id: string): void {
 export function removeShoppingItem(id: string): void {
   const updated = findAllShoppingItems().filter((item) => item.id !== id)
   save('shoppingList', updated)
+}
+
+/**
+ * Creates a pantry item with the values confirmed by the user and only then
+ * removes the item from the shopping list. If the pantry creation fails, the
+ * shopping list item is kept.
+ */
+export function moveShoppingItemToPantry(id: string, form: ItemForm): InventoryItem {
+  if (!findShoppingItem(id)) {
+    throw new Error('O item já não existe na lista de compras.')
+  }
+
+  const created = createPantryItem(form)
+  removeShoppingItem(id)
+
+  return created
 }
 
 export function clearCheckedShoppingItems(): void {
