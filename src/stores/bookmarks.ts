@@ -70,6 +70,7 @@ export function useBookmarks() {
 
   return {
     state,
+    refresh,
     isBookmarked,
     toggle,
     setCollections,
