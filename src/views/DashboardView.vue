@@ -2,12 +2,13 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ExpirationAlert from '@/components/ExpirationAlert.vue'
+import ImportModeDialog from '@/components/ImportModeDialog.vue'
 import { CATEGORIES, UNITS } from '@/domain/items'
 import { DIETS } from '@/domain/diet'
 import { findAll as findAllProfiles, getActiveProfile, switchProfile } from '@/services/profiles'
 import { findAll, subscribe } from '@/services/items'
 import { exportAppData } from '@/services/export'
-import { importAppData } from '@/services/import'
+import { importAppData, mergeAppData, parseAppDataExport } from '@/services/import'
 import type { InventoryItem } from '@/types/item'
 import type { Profile } from '@/types/profile'
 
@@ -21,6 +22,7 @@ const exportError = ref('')
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const importError = ref('')
+const pendingImport = ref<{ fileName: string; contents: string } | null>(null)
 
 let unsubscribe: (() => void) | undefined
 let clock: ReturnType<typeof setInterval> | undefined
@@ -90,6 +92,10 @@ function chooseImportFile() {
   importInput.value?.click()
 }
 
+function isJsonFile(file: File): boolean {
+  return file.name.toLowerCase().endsWith('.json') || file.type === 'application/json'
+}
+
 async function onImport(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -100,13 +106,46 @@ async function onImport(event: Event) {
   importMessage.value = ''
   importError.value = ''
 
-  if (!window.confirm('Importar dados substitui todos os dados atuais. Continuar?')) return
+  if (!isJsonFile(file)) {
+    importError.value = 'Seleciona um ficheiro JSON (.json).'
+    return
+  }
 
   try {
-    importAppData(await file.text())
+    const contents = await file.text()
+
+    parseAppDataExport(contents)
+    pendingImport.value = { fileName: file.name, contents }
+  } catch (error) {
+    importError.value =
+      error instanceof Error ? error.message : 'Não foi possível ler o ficheiro de importação.'
+  }
+}
+
+function cancelImport() {
+  pendingImport.value = null
+}
+
+function applyImport(mode: 'merge' | 'overwrite') {
+  const pending = pendingImport.value
+  pendingImport.value = null
+
+  if (!pending) return
+
+  importMessage.value = ''
+  importError.value = ''
+
+  try {
+    if (mode === 'merge') {
+      mergeAppData(pending.contents)
+      importMessage.value = `Dados de ${pending.fileName} adicionados aos atuais.`
+    } else {
+      importAppData(pending.contents)
+      importMessage.value = `Dados substituídos pelos de ${pending.fileName}.`
+    }
+
     exportMessage.value = ''
     exportError.value = ''
-    importMessage.value = `Dados importados de ${file.name}.`
     window.location.reload()
   } catch (error) {
     importError.value =
@@ -121,12 +160,7 @@ async function onImport(event: Event) {
       <h1>Dashboard</h1>
       <div class="profile-controls">
         <label for="profile-select" class="profile-label">Perfil:</label>
-        <select
-          id="profile-select"
-          class="profile-select"
-          :value="profile?.id"
-          @change="onSwitchProfile"
-        >
+        <select id="profile-select" class="profile-select" :value="profile?.id" @change="onSwitchProfile">
           <option v-for="p in profiles" :key="p.id" :value="p.id">
             {{ p.name }} ({{ DIETS[p.diet] ?? p.diet }})
           </option>
@@ -150,13 +184,7 @@ async function onImport(event: Event) {
         <button class="recipe" @click="bookmarks">Receitas guardadas</button>
         <button class="shopping" @click="shoppingList">Lista de compras</button>
         <button class="secondary" @click="onExport">Exportar dados</button>
-        <input
-          ref="importInput"
-          class="file-input"
-          type="file"
-          accept="application/json,.json"
-          @change="onImport"
-        />
+        <input ref="importInput" class="file-input" type="file" accept="application/json,.json" @change="onImport" />
         <button class="secondary" @click="chooseImportFile">Importar dados</button>
       </div>
 
@@ -186,6 +214,9 @@ async function onImport(event: Event) {
         </tbody>
       </table>
     </main>
+
+    <ImportModeDialog v-if="pendingImport" :file-name="pendingImport.fileName" @cancel="cancelImport"
+      @select="applyImport" />
   </div>
 </template>
 

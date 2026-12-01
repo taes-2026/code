@@ -1,5 +1,12 @@
 import { readAll, type StorageData } from '@/lib/storage'
 
+/**
+ * Versão do formato exportado.
+ *
+ * Sobe sempre que mudares a estrutura de `StorageData`, os campos obrigatórios
+ * ou os valores aceites (por exemplo, as dietas em `DIETS`). Importações de
+ * versões diferentes são rejeitadas para nunca corromper os dados atuais.
+ */
 export const EXPORT_VERSION = 1
 export const APP_IDENTIFIER = 'smartpantry'
 
