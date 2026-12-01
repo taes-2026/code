@@ -9,10 +9,14 @@ import { findAll as findAllProfiles, getActiveProfile, switchProfile } from '@/s
 import { findAll, subscribe } from '@/services/items'
 import { exportAppData } from '@/services/export'
 import { importAppData, mergeAppData, parseAppDataExport } from '@/services/import'
+import { useBookmarks } from '@/stores/bookmarks'
+import { useShoppingList } from '@/stores/shoppingList'
 import type { InventoryItem } from '@/types/item'
 import type { Profile } from '@/types/profile'
 
 const router = useRouter()
+const { refresh: refreshBookmarks } = useBookmarks()
+const { refresh: refreshShoppingList } = useShoppingList()
 const profiles = ref<Profile[]>(findAllProfiles())
 const profile = ref<Profile | null>(getActiveProfile())
 const items = ref<InventoryItem[]>(findAll())
@@ -138,15 +142,20 @@ function applyImport(mode: 'merge' | 'overwrite') {
   try {
     if (mode === 'merge') {
       mergeAppData(pending.contents)
-      importMessage.value = `Dados de ${pending.fileName} adicionados aos atuais.`
+      importMessage.value = `Dados de ${pending.fileName} adicionados aos dados atuais com sucesso.`
     } else {
       importAppData(pending.contents)
-      importMessage.value = `Dados substituídos pelos de ${pending.fileName}.`
+      importMessage.value = `Dados substituídos pelos de ${pending.fileName} com sucesso.`
     }
+
+    profiles.value = findAllProfiles()
+    profile.value = getActiveProfile()
+    items.value = findAll()
+    refreshBookmarks()
+    refreshShoppingList()
 
     exportMessage.value = ''
     exportError.value = ''
-    window.location.reload()
   } catch (error) {
     importError.value =
       error instanceof Error ? error.message : 'Não foi possível importar os dados.'
@@ -215,8 +224,12 @@ function applyImport(mode: 'merge' | 'overwrite') {
       </table>
     </main>
 
-    <ImportModeDialog v-if="pendingImport" :file-name="pendingImport.fileName" @cancel="cancelImport"
-      @select="applyImport" />
+    <ImportModeDialog
+      v-if="pendingImport"
+      :file-name="pendingImport.fileName"
+      @cancel="cancelImport"
+      @select="applyImport"
+    />
   </div>
 </template>
 
