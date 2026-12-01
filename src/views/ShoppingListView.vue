@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import MoveToPantryDialog from '@/components/MoveToPantryDialog.vue'
 import { useShoppingList } from '@/stores/shoppingList'
-import { create as createPantryItem } from '@/services/items'
+import { moveShoppingItemToPantry } from '@/services/shoppingList'
+import type { ItemForm } from '@/types/item'
 import type { ShoppingListItem } from '@/types/shoppingList'
 
 const router = useRouter()
-const { state, addItem, toggle, remove, clearChecked, clearAll } = useShoppingList()
+const { state, addItem, toggle, remove, clearChecked, clearAll, refresh } = useShoppingList()
 
 const newItemName = ref('')
 const newItemAmount = ref<number | undefined>(undefined)
 const newItemUnit = ref('unit')
 const pantryMessage = ref('')
+const pendingPantryItem = ref<ShoppingListItem | null>(null)
+const moveError = ref('')
 let messageTimeout: ReturnType<typeof setTimeout> | undefined
+
+onUnmounted(() => {
+  clearTimeout(messageTimeout)
+})
 
 const uncompletedItems = computed(() => state.items.filter((item) => !item.checked))
 const completedItems = computed(() => state.items.filter((item) => item.checked))
@@ -32,25 +40,40 @@ function onAddItem() {
   newItemUnit.value = 'unit'
 }
 
-function moveToPantry(item: ShoppingListItem) {
-  const today = new Date()
-  const expDate = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+function openPantryDialog(item: ShoppingListItem) {
+  pantryMessage.value = ''
+  moveError.value = ''
+  pendingPantryItem.value = item
+}
 
-  createPantryItem({
-    name: item.name,
-    category: 'other',
-    quantity: item.amount && item.amount > 0 ? item.amount : 1,
-    unit: 'unit',
-    expirationDate: expDate,
-  })
+function closePantryDialog() {
+  pendingPantryItem.value = null
+  moveError.value = ''
+}
 
-  remove(item.id)
+function confirmPantryMove(form: ItemForm) {
+  const item = pendingPantryItem.value
 
-  pantryMessage.value = `${item.name} foi adicionado à despensa com sucesso.`
-  clearTimeout(messageTimeout)
-  messageTimeout = setTimeout(() => {
-    pantryMessage.value = ''
-  }, 4000)
+  if (!item) return
+
+  moveError.value = ''
+
+  try {
+    moveShoppingItemToPantry(item.id, form)
+    refresh()
+    pendingPantryItem.value = null
+
+    pantryMessage.value = `${form.name} foi adicionado à despensa com sucesso.`
+    clearTimeout(messageTimeout)
+    messageTimeout = setTimeout(() => {
+      pantryMessage.value = ''
+    }, 4000)
+  } catch (error) {
+    moveError.value =
+      error instanceof Error
+        ? error.message
+        : 'Não foi possível mover o item para a despensa. Tenta novamente.'
+  }
 }
 
 function goBack() {
@@ -123,7 +146,7 @@ function goBack() {
 
         <div class="item-actions">
           <button v-if="item.checked" type="button" class="btn-pantry" title="Mover item para a despensa"
-            @click="moveToPantry(item)">
+            @click="openPantryDialog(item)">
             Mover para despensa
           </button>
           <button type="button" class="btn-delete" aria-label="Remover item" @click="remove(item.id)">
@@ -132,6 +155,14 @@ function goBack() {
         </div>
       </li>
     </ul>
+
+    <MoveToPantryDialog
+      v-if="pendingPantryItem"
+      :item="pendingPantryItem"
+      :error="moveError"
+      @confirm="confirmPantryMove"
+      @cancel="closePantryDialog"
+    />
   </main>
 </template>
 
