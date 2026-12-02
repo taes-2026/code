@@ -31,6 +31,7 @@ function isInventoryItem(value: unknown): value is InventoryItem {
     typeof item.quantity === 'number' &&
     typeof item.unit === 'string' &&
     typeof item.expirationDate === 'string' &&
+    (item.barcode === undefined || typeof item.barcode === 'string') &&
     typeof item.createdAt === 'string' &&
     typeof item.updatedAt === 'string'
   )

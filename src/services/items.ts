@@ -3,6 +3,7 @@ import type { InventoryItem, ItemForm } from '@/types/item'
 
 function buildItem(form: ItemForm): InventoryItem {
   const now = new Date().toISOString()
+  const barcode = form.barcode?.trim()
 
   return {
     id: crypto.randomUUID(),
@@ -11,6 +12,7 @@ function buildItem(form: ItemForm): InventoryItem {
     quantity: form.quantity,
     unit: form.unit,
     expirationDate: form.expirationDate,
+    ...(barcode ? { barcode } : {}),
     createdAt: now,
     updatedAt: now,
   }
