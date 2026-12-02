@@ -12,7 +12,7 @@ const TYPED_LOCAL = /^(\d{2})[-/.]?(\d{2})[-/.]?(\d{4})$/
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-function toDateOnly(date: Date): string {
+export function toDateOnly(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 

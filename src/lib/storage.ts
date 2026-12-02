@@ -1,95 +1,308 @@
 import type { RecipeBookmark, RecipeCollection } from '@/types/bookmark'
 import type { InventoryItem } from '@/types/item'
 import type { Profile } from '@/types/profile'
+import type { RecipePreparation } from '@/types/preparation'
+import type { RecipeDetails } from '@/services/recipes'
+import type { ShoppingListItem } from '@/types/shoppingList'
+import { DIETS } from '@/domain/diet'
 
 const PREFIX = 'smartpantry'
 
-type StorageData = {
+export type StorageData = {
   profile: Profile | null
+  profiles: Profile[]
+  activeProfileId: string | null
   items: InventoryItem[]
   categories: Record<string, string>
   bookmarks: RecipeBookmark[]
   collections: RecipeCollection[]
+  cachedRecipes: Record<string, RecipeDetails>
+  shoppingList: ShoppingListItem[]
+  preparations: RecipePreparation[]
 }
 
 export type StorageKey = keyof StorageData
 
+export type StorageDataValidationError = {
+  path: string
+  message: string
+}
+
+type Validator<T> = (value: unknown, path: string) => StorageDataValidationError | null
+
 type Entry<T> = {
   default: () => T
+  validate: Validator<T>
   check: (value: unknown) => value is T
 }
 
-function isInventoryItem(value: unknown): value is InventoryItem {
-  if (typeof value !== 'object' || value === null) return false
+function entry<T>(
+  defaultValue: () => T,
+  validate: Validator<T>,
+  check?: (value: unknown) => value is T,
+): Entry<T> {
+  return {
+    default: defaultValue,
+    validate,
+    check: check ?? ((value): value is T => validate(value, 'data') === null),
+  }
+}
 
-  const item = value as Record<string, unknown>
+function invalid(path: string, message: string): StorageDataValidationError {
+  return { path, message }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function expectString(value: unknown, path: string): StorageDataValidationError | null {
+  return typeof value === 'string' ? null : invalid(path, 'deve ser uma string')
+}
+
+function expectNumber(value: unknown, path: string): StorageDataValidationError | null {
+  return typeof value === 'number' ? null : invalid(path, 'deve ser um número')
+}
+
+function expectBoolean(value: unknown, path: string): StorageDataValidationError | null {
+  return typeof value === 'boolean' ? null : invalid(path, 'deve ser um booleano')
+}
+
+function expectDate(value: unknown, path: string): StorageDataValidationError | null {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
+    ? null
+    : invalid(path, 'deve ser uma data válida')
+}
+
+function expectOptionalString(value: unknown, path: string): StorageDataValidationError | null {
+  return value === undefined ? null : expectString(value, path)
+}
+
+function expectOptionalNumber(value: unknown, path: string): StorageDataValidationError | null {
+  return value === undefined ? null : expectNumber(value, path)
+}
+
+function expectStringArray(value: unknown, path: string): StorageDataValidationError | null {
+  if (!Array.isArray(value)) return invalid(path, 'deve ser uma lista')
+
+  for (let index = 0; index < value.length; index++) {
+    const error = expectString(value[index], `${path}[${index}]`)
+    if (error) return error
+  }
+
+  return null
+}
+
+function expectArray(
+  value: unknown,
+  path: string,
+  validateItem: (item: unknown, path: string) => StorageDataValidationError | null,
+): StorageDataValidationError | null {
+  if (!Array.isArray(value)) return invalid(path, 'deve ser uma lista')
+
+  for (let index = 0; index < value.length; index++) {
+    const error = validateItem(value[index], `${path}[${index}]`)
+    if (error) return error
+  }
+
+  return null
+}
+
+const DIET_NAMES = Object.keys(DIETS).join(', ')
+
+function expectDiet(value: unknown, path: string): StorageDataValidationError | null {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(DIETS, value)
+    ? null
+    : invalid(path, `deve ser uma das dietas: ${DIET_NAMES}`)
+}
+
+function validateInventoryItem(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
 
   return (
-    typeof item.id === 'string' &&
-    typeof item.name === 'string' &&
-    typeof item.category === 'string' &&
-    typeof item.quantity === 'number' &&
-    typeof item.unit === 'string' &&
-    typeof item.expirationDate === 'string' &&
-    (item.barcode === undefined || typeof item.barcode === 'string') &&
-    typeof item.createdAt === 'string' &&
-    typeof item.updatedAt === 'string'
+    expectString(value.id, `${path}.id`) ??
+    expectString(value.name, `${path}.name`) ??
+    expectString(value.category, `${path}.category`) ??
+    expectNumber(value.quantity, `${path}.quantity`) ??
+    expectString(value.unit, `${path}.unit`) ??
+    expectDate(value.expirationDate, `${path}.expirationDate`) ??
+    expectOptionalString(value.barcode, `${path}.barcode`) ??
+    expectDate(value.createdAt, `${path}.createdAt`) ??
+    expectDate(value.updatedAt, `${path}.updatedAt`)
   )
 }
 
-function isRecipeBookmark(value: unknown): value is RecipeBookmark {
-  if (typeof value !== 'object' || value === null) return false
-
-  const bookmark = value as Record<string, unknown>
+function validateProfile(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
 
   return (
-    typeof bookmark.id === 'number' &&
-    typeof bookmark.title === 'string' &&
-    typeof bookmark.image === 'string' &&
-    Array.isArray(bookmark.collectionIds) &&
-    bookmark.collectionIds.every((id) => typeof id === 'string') &&
-    typeof bookmark.createdAt === 'string'
+    expectString(value.id, `${path}.id`) ??
+    expectString(value.name, `${path}.name`) ??
+    expectDiet(value.diet, `${path}.diet`) ??
+    expectStringArray(value.intolerances, `${path}.intolerances`) ??
+    expectStringArray(value.restrictions, `${path}.restrictions`) ??
+    expectDate(value.createdAt, `${path}.createdAt`) ??
+    expectDate(value.updatedAt, `${path}.updatedAt`)
   )
 }
 
-function isRecipeCollection(value: unknown): value is RecipeCollection {
-  if (typeof value !== 'object' || value === null) return false
-
-  const collection = value as Record<string, unknown>
+/**
+ * Formato aceito ao ler o localStorage. É mais permissivo do que a validação
+ * de importação para permitir a migração de perfis antigos sem `id`/datas.
+ */
+function isStoredProfile(value: unknown): value is Profile {
+  if (!isRecord(value)) return false
 
   return (
-    typeof collection.id === 'string' &&
-    typeof collection.name === 'string' &&
-    typeof collection.createdAt === 'string'
+    typeof value.name === 'string' &&
+    typeof value.diet === 'string' &&
+    Array.isArray(value.intolerances) &&
+    Array.isArray(value.restrictions)
   )
+}
+
+function validateRecipeBookmark(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  return (
+    expectNumber(value.id, `${path}.id`) ??
+    expectString(value.title, `${path}.title`) ??
+    expectString(value.image, `${path}.image`) ??
+    expectStringArray(value.collectionIds, `${path}.collectionIds`) ??
+    expectDate(value.createdAt, `${path}.createdAt`)
+  )
+}
+
+function validateRecipeCollection(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  return (
+    expectString(value.id, `${path}.id`) ??
+    expectString(value.name, `${path}.name`) ??
+    expectDate(value.createdAt, `${path}.createdAt`)
+  )
+}
+
+function validateCachedRecipe(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  return expectNumber(value.id, `${path}.id`) ?? expectString(value.title, `${path}.title`)
+}
+
+function validateShoppingListItem(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  return (
+    expectString(value.id, `${path}.id`) ??
+    expectString(value.name, `${path}.name`) ??
+    expectOptionalNumber(value.amount, `${path}.amount`) ??
+    expectOptionalString(value.unit, `${path}.unit`) ??
+    expectOptionalString(value.original, `${path}.original`) ??
+    expectBoolean(value.checked, `${path}.checked`) ??
+    expectOptionalNumber(value.recipeId, `${path}.recipeId`) ??
+    expectOptionalString(value.recipeTitle, `${path}.recipeTitle`) ??
+    expectDate(value.createdAt, `${path}.createdAt`)
+  )
+}
+
+function validateRecipePreparation(
+  value: unknown,
+  path: string,
+): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  return (
+    expectString(value.id, `${path}.id`) ??
+    expectNumber(value.recipeId, `${path}.recipeId`) ??
+    expectString(value.title, `${path}.title`) ??
+    expectString(value.image, `${path}.image`) ??
+    expectDate(value.preparedAt, `${path}.preparedAt`)
+  )
+}
+
+function validateCategories(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  for (const [key, label] of Object.entries(value)) {
+    const error = expectString(label, `${path}.${key}`)
+    if (error) return error
+  }
+
+  return null
+}
+
+function validateCachedRecipes(value: unknown, path: string): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+
+  for (const [key, recipe] of Object.entries(value)) {
+    const error = validateCachedRecipe(recipe, `${path}.${key}`)
+    if (error) return error
+  }
+
+  return null
 }
 
 const entries: { [K in StorageKey]: Entry<StorageData[K]> } = {
-  profile: {
-    default: () => null,
-    check: (value): value is Profile | null =>
-      value === null || (typeof value === 'object' && typeof (value as Profile).name === 'string'),
-  },
-  items: {
-    default: () => [],
-    check: (value): value is InventoryItem[] =>
-      Array.isArray(value) && value.every(isInventoryItem),
-  },
-  categories: {
-    default: () => ({}),
-    check: (value): value is Record<string, string> =>
-      typeof value === 'object' && value !== null && !Array.isArray(value),
-  },
-  bookmarks: {
-    default: () => [],
-    check: (value): value is RecipeBookmark[] =>
-      Array.isArray(value) && value.every(isRecipeBookmark),
-  },
-  collections: {
-    default: () => [],
-    check: (value): value is RecipeCollection[] =>
-      Array.isArray(value) && value.every(isRecipeCollection),
-  },
+  profile: entry<Profile | null>(
+    () => null,
+    (value, path) => (value === null ? null : validateProfile(value, path)),
+    (value): value is Profile | null => value === null || isStoredProfile(value),
+  ),
+  profiles: entry<Profile[]>(
+    () => [],
+    (value, path) => expectArray(value, path, validateProfile),
+    (value): value is Profile[] => Array.isArray(value) && value.every(isStoredProfile),
+  ),
+  activeProfileId: entry<string | null>(
+    () => null,
+    (value, path) =>
+      value === null || typeof value === 'string'
+        ? null
+        : invalid(path, 'deve ser uma string ou null'),
+  ),
+  items: entry<InventoryItem[]>(
+    () => [],
+    (value, path) => expectArray(value, path, validateInventoryItem),
+  ),
+  categories: entry<Record<string, string>>(() => ({}), validateCategories),
+  bookmarks: entry<RecipeBookmark[]>(
+    () => [],
+    (value, path) => expectArray(value, path, validateRecipeBookmark),
+  ),
+  collections: entry<RecipeCollection[]>(
+    () => [],
+    (value, path) => expectArray(value, path, validateRecipeCollection),
+  ),
+  cachedRecipes: entry<Record<string, RecipeDetails>>(() => ({}), validateCachedRecipes),
+  shoppingList: entry<ShoppingListItem[]>(
+    () => [],
+    (value, path) => expectArray(value, path, validateShoppingListItem),
+  ),
+  preparations: entry<RecipePreparation[]>(
+    () => [],
+    (value, path) => expectArray(value, path, validateRecipePreparation),
+  ),
+}
+
+export const STORAGE_KEYS = Object.keys(entries) as StorageKey[]
+
+export function validateStorageData(value: unknown): StorageDataValidationError | null {
+  if (!isRecord(value)) return invalid('data', 'deve ser um objeto')
+
+  for (const key of STORAGE_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(value, key)) {
+      return invalid(key, 'está em falta')
+    }
+
+    const error = entries[key].validate(value[key], key)
+    if (error) return error
+  }
+
+  return null
+}
+
+export function isStorageData(value: unknown): value is StorageData {
+  return validateStorageData(value) === null
 }
 
 export class StorageError extends Error {
@@ -153,6 +366,21 @@ export function find<K extends StorageKey>(key: K): StorageData[K] {
     console.error(`[storage] JSON inválido em "${fullKey(key)}"`, error)
 
     return entries[key].default()
+  }
+}
+
+export function readAll(): StorageData {
+  return {
+    profile: find('profile'),
+    profiles: find('profiles'),
+    activeProfileId: find('activeProfileId'),
+    items: find('items'),
+    categories: find('categories'),
+    bookmarks: find('bookmarks'),
+    collections: find('collections'),
+    cachedRecipes: find('cachedRecipes'),
+    shoppingList: find('shoppingList'),
+    preparations: find('preparations'),
   }
 }
 

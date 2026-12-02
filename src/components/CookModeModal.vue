@@ -1,18 +1,55 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { buildCookingSteps, type TimedAction } from '@/domain/cooking'
+import {
+  buildConsumedQuantityRows,
+  toConsumedQuantities,
+  type ConsumedQuantityRow,
+} from '@/domain/consumption'
+import { buildPantryIndex, hasIngredient } from '@/domain/pantry'
 import { formatClock } from '@/domain/timers'
 import { useTimers } from '@/composables/useTimers'
-import type { RecipeDetails } from '@/services/recipes'
+import { useBookmarks } from '@/stores/bookmarks'
+import { findAll as findAllItems, subscribe as subscribeItems } from '@/services/items'
+import { recordPreparation, statsFor } from '@/services/preparations'
+import { updatePantryAfterMeal, type ConsumedIngredient } from '@/services/pantry'
+import ConsumedQuantitiesDialog from '@/components/ConsumedQuantitiesDialog.vue'
+import MealSummary from '@/components/MealSummary.vue'
+import TimerAlert from '@/components/TimerAlert.vue'
+import type { RecipeDetails, RecipeIngredient } from '@/services/recipes'
+import type { RecipeReference } from '@/types/bookmark'
+import type { InventoryItem } from '@/types/item'
 
 const props = defineProps<{ recipe: RecipeDetails }>()
 const emit = defineEmits<{ close: [] }>()
 
 const steps = computed(() => buildCookingSteps(props.recipe))
 const current = ref(0)
+const completed = ref(false)
+const preparationCount = ref(statsFor(props.recipe.id).count)
 
 const { timers, finishedTimers, addTimer, toggleTimer, resetTimer, dismissTimer, dismissFinished } =
   useTimers()
+const { isBookmarked, toggle } = useBookmarks()
+
+const pantry = ref<InventoryItem[]>(findAllItems())
+const pantryIndex = computed(() => buildPantryIndex(pantry.value))
+const notUpdatedIngredients = ref<ConsumedIngredient[]>([])
+const pantryUpdateFailed = ref(false)
+const removedSummary = ref('')
+const adjustingQuantities = ref(false)
+const consumedRows = ref<ConsumedQuantityRow[]>([])
+
+function isMissing(ingredient: RecipeIngredient): boolean {
+  return !hasIngredient(pantryIndex.value, ingredient.name || ingredient.original)
+}
+
+const reference = computed<RecipeReference>(() => ({
+  id: props.recipe.id,
+  title: props.recipe.title,
+  image: props.recipe.image,
+}))
+const saved = computed(() => isBookmarked(props.recipe.id))
 
 function startStepTimer(action: TimedAction, stepNumber: number) {
   addTimer({ seconds: action.seconds, label: action.label, stepNumber })
@@ -29,6 +66,51 @@ function next() {
 
 function previous() {
   if (current.value > 0) current.value -= 1
+}
+
+function startFinish() {
+  if (completed.value) return
+
+  consumedRows.value = buildConsumedQuantityRows(props.recipe.extendedIngredients, pantry.value)
+  adjustingQuantities.value = true
+}
+
+function confirmConsumedQuantities(rows: ConsumedQuantityRow[]) {
+  adjustingQuantities.value = false
+  finish(rows)
+}
+
+function finish(rows: readonly ConsumedQuantityRow[]) {
+  if (completed.value) return
+
+  try {
+    recordPreparation(reference.value)
+  } catch (error) {
+    console.error('[preparations] não foi possível registar a preparação', error)
+  }
+
+  try {
+    const { items, removed, notUpdated } = updatePantryAfterMeal(toConsumedQuantities(rows))
+
+    pantry.value = items
+    notUpdatedIngredients.value = notUpdated
+    removedSummary.value = removed
+      .map(
+        (ingredient) =>
+          `${ingredient.name} −${ingredient.amount}${ingredient.unit ? ` ${ingredient.unit}` : ''}`,
+      )
+      .join(' · ')
+  } catch (error) {
+    console.error('[pantry] não foi possível atualizar a despensa', error)
+    pantryUpdateFailed.value = true
+  }
+
+  preparationCount.value = statsFor(props.recipe.id).count
+  completed.value = true
+}
+
+function saveRecipe() {
+  if (!saved.value) toggle(reference.value)
 }
 
 let touchStart: { x: number; y: number } | null = null
@@ -57,6 +139,8 @@ function onTouchEnd(event: TouchEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (adjustingQuantities.value) return
+
   if (event.key === 'Escape') {
     emit('close')
   } else if (event.key === 'ArrowRight') {
@@ -69,16 +153,21 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 let previousOverflow = ''
+let unsubscribePantry: (() => void) | undefined
 
 onMounted(() => {
   previousOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
   document.addEventListener('keydown', onKeydown)
+  unsubscribePantry = subscribeItems((items) => {
+    pantry.value = items
+  })
 })
 
 onBeforeUnmount(() => {
   document.body.style.overflow = previousOverflow
   document.removeEventListener('keydown', onKeydown)
+  unsubscribePantry?.()
 })
 </script>
 
@@ -117,6 +206,62 @@ onBeforeUnmount(() => {
         <button type="button" class="nav primary" @click="emit('close')">Fechar</button>
       </div>
 
+      <div v-else-if="completed" class="complete">
+        <span class="complete-check" aria-hidden="true">✓</span>
+        <h2>Refeição concluída!</h2>
+        <p class="complete-text">Guarda esta receita para a voltares a cozinhar mais tarde.</p>
+        <p v-if="preparationCount > 0" class="preparation-note" role="status">
+          {{
+            preparationCount === 1
+              ? 'Esta é a primeira vez que preparas esta receita.'
+              : `Já preparaste esta receita ${preparationCount} vezes.`
+          }}
+        </p>
+
+        <div
+          v-if="notUpdatedIngredients.length > 0 || pantryUpdateFailed"
+          class="pantry-warning"
+          role="status"
+        >
+          <p v-if="pantryUpdateFailed">Não foi possível atualizar a despensa.</p>
+          <template v-else>
+            <p>
+              Estes ingredientes não foram descontados porque o item não existe na despensa ou a
+              unidade não coincide:
+            </p>
+            <ul>
+              <li
+                v-for="(ingredient, index) in notUpdatedIngredients"
+                :key="`${ingredient.name}-${index}`"
+              >
+                {{ ingredient.name }} — {{ ingredient.amount }} {{ ingredient.unit }}
+              </li>
+            </ul>
+          </template>
+        </div>
+
+        <p v-if="removedSummary" class="pantry-removed" role="status">
+          <span aria-hidden="true">✓</span> Removido da despensa: {{ removedSummary }}
+        </p>
+
+        <div class="summary-wrap">
+          <MealSummary :recipe="recipe" />
+        </div>
+
+        <p v-if="saved" class="saved-note" role="status">
+          Receita guardada nas tuas receitas.
+        </p>
+
+        <div class="complete-actions">
+          <button v-if="!saved" type="button" class="nav primary" @click="saveRecipe">
+            Guardar receita
+          </button>
+          <button type="button" class="nav secondary" @click="emit('close')">
+            {{ saved ? 'Concluir' : 'Agora não' }}
+          </button>
+        </div>
+      </div>
+
       <template v-else>
         <div class="carousel" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
           <div class="track" :style="{ transform: `translateX(-${current * 100}%)` }">
@@ -145,6 +290,14 @@ onBeforeUnmount(() => {
                         v-for="(ingredient, ingredientIndex) in step.ingredients"
                         :key="`${ingredient.id}-${ingredientIndex}`"
                       >
+                        <span
+                          v-if="isMissing(ingredient)"
+                          class="missing-ingredient"
+                          role="img"
+                          aria-label="Não tens este ingrediente na despensa"
+                          title="Não tens este ingrediente na despensa"
+                          >!</span
+                        >
                         {{ ingredient.original }}
                       </li>
                     </ul>
@@ -171,10 +324,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div v-if="finishedTimers.length" class="timer-banner" role="alert">
-          <span>Tempo terminado: {{ finishedTimers.map((timer) => timer.label).join(', ') }}</span>
-          <button type="button" @click="dismissFinished">Parar</button>
-        </div>
+        <TimerAlert :timers="finishedTimers" @dismiss="dismissFinished" @restart="toggleTimer" />
 
         <div v-if="timers.length" class="timer-panel" role="group" aria-label="Temporizadores ativos">
           <div
@@ -234,10 +384,20 @@ onBeforeUnmount(() => {
           <span class="position">{{ current + 1 }} / {{ steps.length }}</span>
 
           <button v-if="!isLast" type="button" class="nav primary" @click="next">Seguinte →</button>
-          <button v-else type="button" class="nav primary" @click="emit('close')">Terminar</button>
+          <button v-else type="button" class="nav primary" @click="startFinish">
+            Concluir refeição
+          </button>
         </footer>
       </template>
     </div>
+
+    <ConsumedQuantitiesDialog
+      v-if="adjustingQuantities"
+      :rows="consumedRows"
+      :title="recipe.title"
+      @confirm="confirmConsumedQuantities"
+      @cancel="adjustingQuantities = false"
+    />
   </div>
 </template>
 
@@ -385,6 +545,14 @@ onBeforeUnmount(() => {
   line-height: 1.7;
 }
 
+.missing-ingredient {
+  display: inline-block;
+  margin-right: 6px;
+  color: #dc3545;
+  font-weight: 800;
+  cursor: help;
+}
+
 .muted {
   margin: 0;
   color: #6b7280;
@@ -434,33 +602,6 @@ onBeforeUnmount(() => {
 
 .timer-preset:hover {
   background: #d1e7dd;
-}
-
-.timer-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #dc3545;
-  color: #fff;
-  font-weight: 600;
-  animation: timer-pulse 1.1s infinite;
-}
-
-.timer-banner button {
-  width: auto;
-  min-height: 38px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: #fff;
-  color: #b02a37;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .timer-panel {
@@ -606,6 +747,113 @@ onBeforeUnmount(() => {
   gap: 16px;
   text-align: center;
   color: #6b7280;
+}
+
+.complete {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 24px 8px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.summary-wrap {
+  width: 100%;
+  max-width: 560px;
+}
+
+.complete-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #198754;
+  color: #fff;
+  font-size: 2.1rem;
+  font-weight: 700;
+}
+
+.complete h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.complete-text {
+  margin: 0;
+  max-width: 38ch;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.saved-note {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #d1e7dd;
+  color: #0f5132;
+  font-weight: 600;
+}
+
+.preparation-note {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-weight: 600;
+}
+
+.pantry-warning {
+  width: 100%;
+  max-width: 560px;
+  padding: 12px 16px;
+  border: 1px solid #f0c36d;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.pantry-warning p {
+  margin: 0;
+}
+
+.pantry-warning ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+.pantry-removed {
+  margin: 0;
+  max-width: 560px;
+  padding: 10px 16px;
+  border: 1px solid #a3cfbb;
+  border-radius: 12px;
+  background: #d1e7dd;
+  color: #0f5132;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.complete-actions .nav {
+  min-width: 150px;
 }
 
 @media (min-width: 600px) {

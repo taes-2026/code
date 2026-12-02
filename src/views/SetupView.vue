@@ -2,27 +2,37 @@
 import '@/assets/setup.css'
 
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { ALLERGIES, DIETS, RESTRICTIONS } from '@/domain/diet'
-import { find, save } from '@/services/profiles'
+import { useRoute, useRouter } from 'vue-router'
+import { INTOLERANCES, DIETS, RESTRICTIONS } from '@/domain/diet'
+import { create, findById, getActiveProfile, hasProfile, save } from '@/services/profiles'
 import type { ProfileForm } from '@/types/profile'
 
 const router = useRouter()
-const existing = find()
+const route = useRoute()
+
+const isNewProfile = route.query.new === 'true' || !hasProfile()
+const fromSettings = route.query.from === 'settings'
+const requestedProfileId = typeof route.query.id === 'string' ? route.query.id : undefined
+const existing = isNewProfile
+  ? null
+  : requestedProfileId
+    ? findById(requestedProfileId)
+    : getActiveProfile()
 const isEditing = existing !== null
+const profileNotFound = !isNewProfile && requestedProfileId !== undefined && existing === null
 
 const form = reactive<ProfileForm>(
   existing
     ? {
         name: existing.name,
         diet: existing.diet,
-        allergies: [...existing.allergies],
+        intolerances: [...existing.intolerances],
         restrictions: [...existing.restrictions],
       }
     : {
         name: '',
         diet: 'omnivore',
-        allergies: [],
+        intolerances: [],
         restrictions: [],
       },
 )
@@ -41,8 +51,17 @@ async function submit() {
   loading.value = true
 
   try {
-    save({ ...form, name: form.name.trim() })
-    await router.push({ name: 'dashboard' })
+    if (isNewProfile) {
+      create({ ...form, name: form.name.trim() }, true)
+    } else if (existing) {
+      save({ ...form, name: form.name.trim() }, existing.id)
+    }
+
+    if (fromSettings && isEditing) {
+      await router.push({ name: 'settings', query: { updated: 'true' } })
+    } else {
+      await router.push({ name: 'dashboard' })
+    }
   } catch {
     error.value = 'Não foi possível guardar o perfil.'
   } finally {
@@ -53,44 +72,62 @@ async function submit() {
 
 <template>
   <main class="auth setup">
-    <h1>{{ isEditing ? 'Editar perfil' : 'Configurar perfil' }}</h1>
+    <template v-if="profileNotFound">
+      <h1>Perfil não encontrado</h1>
+      <p class="error" role="alert">O perfil que tentaste editar já não existe.</p>
+      <router-link :to="fromSettings ? '/settings' : '/dashboard'" class="switch">
+        Voltar
+      </router-link>
+    </template>
 
-    <form @submit.prevent="submit">
-      <label>
-        Nome do perfil
-        <input v-model.trim="form.name" type="text" autocomplete="name" maxlength="80" required />
-      </label>
+    <template v-else>
+      <h1>{{ isEditing ? 'Editar perfil' : 'Novo perfil' }}</h1>
 
-      <label>
-        Dieta
-        <select v-model="form.diet" required>
-          <option v-for="(label, id) in DIETS" :key="id" :value="id">
+      <form @submit.prevent="submit">
+        <label>
+          Nome do perfil
+          <input v-model.trim="form.name" type="text" autocomplete="name" maxlength="80" required />
+        </label>
+
+        <label>
+          Dieta
+          <select v-model="form.diet" required>
+            <option v-for="(label, id) in DIETS" :key="id" :value="id">
+              {{ label }}
+            </option>
+          </select>
+        </label>
+
+        <fieldset>
+          <legend>Intolerâncias</legend>
+          <label v-for="(label, id) in INTOLERANCES" :key="id" class="check">
+            <input v-model="form.intolerances" type="checkbox" :value="id" />
             {{ label }}
-          </option>
-        </select>
-      </label>
+          </label>
+        </fieldset>
 
-      <fieldset>
-        <legend>Alergias</legend>
-        <label v-for="(label, id) in ALLERGIES" :key="id" class="check">
-          <input v-model="form.allergies" type="checkbox" :value="id" />
-          {{ label }}
-        </label>
-      </fieldset>
+        <fieldset>
+          <legend>Restrições</legend>
+          <label v-for="(label, id) in RESTRICTIONS" :key="id" class="check">
+            <input v-model="form.restrictions" type="checkbox" :value="id" />
+            {{ label }}
+          </label>
+        </fieldset>
 
-      <fieldset>
-        <legend>Restricoes</legend>
-        <label v-for="(label, id) in RESTRICTIONS" :key="id" class="check">
-          <input v-model="form.restrictions" type="checkbox" :value="id" />
-          {{ label }}
-        </label>
-      </fieldset>
+        <p v-if="error" class="error">{{ error }}</p>
 
-      <p v-if="error" class="error">{{ error }}</p>
+        <button type="submit" :disabled="loading">
+          {{ loading ? '...' : isEditing ? 'Guardar alterações' : 'Começar' }}
+        </button>
 
-      <button type="submit" :disabled="loading">
-        {{ loading ? '...' : isEditing ? 'Guardar alterações' : 'Começar' }}
-      </button>
-    </form>
+        <router-link
+          v-if="hasProfile()"
+          :to="fromSettings ? '/settings' : '/dashboard'"
+          class="switch"
+        >
+          {{ fromSettings ? 'Cancelar e voltar às definições' : 'Cancelar e voltar à dashboard' }}
+        </router-link>
+      </form>
+    </template>
   </main>
 </template>
