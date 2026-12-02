@@ -7,6 +7,7 @@ export interface InventoryItem {
   quantity: number
   unit: ItemUnit
   expirationDate: string
+  barcode?: string
   createdAt: string
   updatedAt: string
 }
@@ -17,4 +18,5 @@ export interface ItemForm {
   quantity: number
   unit: ItemUnit
   expirationDate: string
+  barcode?: string
 }

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import DateInput from '@/components/DateInput.vue'
+import { normalizeBarcode } from '@/domain/barcode'
 import { getExpirationDateRange, parseDateOnly } from '@/domain/expiration'
-import { UNITS, type ItemCategory, type ItemUnit } from '@/domain/items' // Removed CATEGORIES
-import { getCategories } from '@/services/categories' // ADD THIS
+import { UNITS, type ItemCategory, type ItemUnit } from '@/domain/items'
+import { getCategories } from '@/services/categories'
 import { create } from '@/services/items'
 
 interface ItemEntryForm {
@@ -15,18 +16,56 @@ interface ItemEntryForm {
   expirationDate: string
 }
 
+const route = useRoute()
 const router = useRouter()
+const categoriesList = getCategories()
+
+// A scan sends the product name, category and standard size as query
+// parameters; the user can still adjust every field before saving.
+const scanned = route.query.source === 'scan'
+const scannedName = (queryValue(route.query.name) ?? '').trim().slice(0, 80)
+const barcode = readBarcode(queryValue(route.query.barcode))
+
 const form = reactive<ItemEntryForm>({
-  name: '',
-  category: 'other',
-  quantity: 1,
-  unit: 'unit',
+  name: scannedName,
+  category: readCategory(queryValue(route.query.category)),
+  quantity: readQuantity(queryValue(route.query.quantity)),
+  unit: readUnit(queryValue(route.query.unit)),
   expirationDate: '',
 })
 const dateRange = getExpirationDateRange(new Date())
 const error = ref('')
 const loading = ref(false)
-const categoriesList = getCategories()
+const notice = scanned
+  ? scannedName
+    ? 'Produto encontrado no catálogo. Confirma os dados antes de guardar.'
+    : 'Não foi possível obter os dados do produto. Preenche os campos e mantém o código de barras.'
+  : ''
+
+function queryValue(value: unknown): string | undefined {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.find((entry): entry is string => typeof entry === 'string')
+
+  return undefined
+}
+
+function readCategory(value: string | undefined): ItemCategory {
+  return value && Object.prototype.hasOwnProperty.call(categoriesList, value) ? value : 'other'
+}
+
+function readUnit(value: string | undefined): ItemUnit {
+  return value && Object.prototype.hasOwnProperty.call(UNITS, value) ? (value as ItemUnit) : 'unit'
+}
+
+function readQuantity(value: string | undefined): number {
+  const quantity = Number(value)
+
+  return Number.isFinite(quantity) && quantity > 0 ? quantity : 1
+}
+
+function readBarcode(value: string | undefined): string | undefined {
+  return value ? (normalizeBarcode(value) ?? undefined) : undefined
+}
 
 function formatDate(date: string): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString('pt-PT')
@@ -68,6 +107,7 @@ async function save() {
       quantity: form.quantity,
       unit: form.unit,
       expirationDate: form.expirationDate,
+      ...(barcode ? { barcode } : {}),
     })
     await router.push({ name: 'dashboard' })
   } catch {
@@ -85,11 +125,15 @@ async function save() {
       <RouterLink :to="{ name: 'product-entry' }" class="back">Voltar</RouterLink>
     </header>
 
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+
     <form @submit.prevent="save">
       <label>
         Nome do produto
         <input v-model.trim="form.name" type="text" autocomplete="off" maxlength="80" required />
       </label>
+
+      <p v-if="barcode" class="barcode">Código de barras: {{ barcode }}</p>
 
       <label>
         Categoria
@@ -148,6 +192,21 @@ h1 {
 }
 
 .back {
+  font-size: 0.875rem;
+}
+
+.notice {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.barcode {
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
   font-size: 0.875rem;
 }
 

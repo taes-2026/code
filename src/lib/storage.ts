@@ -126,6 +126,7 @@ function validateInventoryItem(value: unknown, path: string): StorageDataValidat
     expectNumber(value.quantity, `${path}.quantity`) ??
     expectString(value.unit, `${path}.unit`) ??
     expectDate(value.expirationDate, `${path}.expirationDate`) ??
+    expectOptionalString(value.barcode, `${path}.barcode`) ??
     expectDate(value.createdAt, `${path}.createdAt`) ??
     expectDate(value.updatedAt, `${path}.updatedAt`)
   )
