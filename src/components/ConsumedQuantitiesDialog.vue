@@ -37,7 +37,7 @@ function formatQuantity(value: number): string {
 }
 
 function unitLabel(unit: string): string {
-  return unit || 'un'
+  return unit || 'unit'
 }
 
 function confirm() {
@@ -70,29 +70,29 @@ onBeforeUnmount(() => {
     >
       <header class="header">
         <div>
-          <h2 id="consumed-quantities-title">Quantidades consumidas</h2>
+          <h2 id="consumed-quantities-title">Consumed quantities</h2>
           <p class="subtitle">{{ title }}</p>
         </div>
-        <button type="button" class="close-btn" aria-label="Fechar" @click="emit('cancel')">
+        <button type="button" class="close-btn" aria-label="Close" @click="emit('cancel')">
           ×
         </button>
       </header>
 
       <div class="body">
         <p class="intro">
-          Ajusta quanto usaste de cada ingrediente. A despensa só é descontada depois de
-          confirmares. Os ingredientes sem correspondência na despensa não são descontados.
+          Adjust how much you used of each ingredient. The pantry is only deducted after you
+          confirm. Ingredients with no match in the pantry are not deducted.
         </p>
 
-        <p v-if="draft.length === 0" class="empty">Esta receita não tem ingredientes.</p>
+        <p v-if="draft.length === 0" class="empty">This recipe has no ingredients.</p>
 
         <template v-else>
           <div class="toolbar">
             <span class="deductible">
               {{ deductibleCount }}
-              {{ deductibleCount === 1 ? 'ingrediente será descontado' : 'ingredientes serão descontados' }}
+              {{ deductibleCount === 1 ? 'ingredient will be deducted' : 'ingredients will be deducted' }}
             </span>
-            <button type="button" class="reset-btn" @click="reset">Repor receita</button>
+            <button type="button" class="reset-btn" @click="reset">Reset to recipe</button>
           </div>
 
           <ul class="ingredient-list">
@@ -100,13 +100,13 @@ onBeforeUnmount(() => {
               <div class="ingredient-info">
                 <span class="ingredient-name">
                   {{ row.original || row.name }}
-                  <span v-if="isAdjusted(row)" class="adjusted">Ajustado</span>
+                  <span v-if="isAdjusted(row)" class="adjusted">Adjusted</span>
                 </span>
                 <span v-if="row.pantryQuantity === null" class="stock missing">
-                  Não está na despensa — não será descontado
+                  Not in the pantry — it will not be deducted
                 </span>
                 <span v-else class="stock">
-                  Na despensa: {{ formatQuantity(row.pantryQuantity) }} {{ unitLabel(row.unit) }}
+                  In your pantry: {{ formatQuantity(row.pantryQuantity) }} {{ unitLabel(row.unit) }}
                 </span>
               </div>
 
@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="step-btn"
-                  :aria-label="`Diminuir quantidade de ${row.name}`"
+                  :aria-label="`Decrease quantity of ${row.name}`"
                   @click="step(row, -1)"
                 >
                   −
@@ -126,13 +126,13 @@ onBeforeUnmount(() => {
                   min="0"
                   step="any"
                   inputmode="decimal"
-                  :aria-label="`Quantidade de ${row.name}`"
+                  :aria-label="`Quantity of ${row.name}`"
                 />
                 <span class="unit">{{ unitLabel(row.unit) }}</span>
                 <button
                   type="button"
                   class="step-btn"
-                  :aria-label="`Aumentar quantidade de ${row.name}`"
+                  :aria-label="`Increase quantity of ${row.name}`"
                   @click="step(row, 1)"
                 >
                   +
@@ -144,8 +144,8 @@ onBeforeUnmount(() => {
       </div>
 
       <footer class="footer">
-        <button type="button" class="btn-secondary" @click="emit('cancel')">Cancelar</button>
-        <button type="button" class="btn-primary" @click="confirm">Confirmar refeição</button>
+        <button type="button" class="btn-secondary" @click="emit('cancel')">Cancel</button>
+        <button type="button" class="btn-primary" @click="confirm">Confirm meal</button>
       </footer>
     </div>
   </div>

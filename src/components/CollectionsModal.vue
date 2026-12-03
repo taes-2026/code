@@ -43,12 +43,12 @@ function create() {
 
     newName.value = ''
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Erro desconhecido'
+    error.value = e instanceof Error ? e.message : 'Unknown error'
   }
 }
 
 function remove(collectionId: string, name: string) {
-  if (!window.confirm(`Eliminar a coleção "${name}"? As receitas continuam nos guardados.`)) return
+  if (!window.confirm(`Delete the collection "${name}"? The recipes stay in saved recipes.`)) return
 
   deleteCollection(collectionId)
 }
@@ -77,19 +77,19 @@ onBeforeUnmount(() => {
       class="modal"
       role="dialog"
       aria-modal="true"
-      :aria-label="recipe ? `Coleções de ${recipe.title}` : 'Coleções'"
+      :aria-label="recipe ? `Collections for ${recipe.title}` : 'Collections'"
     >
       <header class="header">
         <div>
-          <h2>{{ recipe ? 'Guardar numa coleção' : 'Coleções' }}</h2>
+          <h2>{{ recipe ? 'Save to a collection' : 'Collections' }}</h2>
           <p v-if="recipe" class="subtitle">{{ recipe.title }}</p>
         </div>
-        <button class="close-btn" aria-label="Fechar" @click="emit('close')">×</button>
+        <button class="close-btn" aria-label="Close" @click="emit('close')">×</button>
       </header>
 
       <div class="body">
         <p v-if="state.collections.length === 0" class="empty">
-          Ainda não tens coleções. Cria uma abaixo.
+          You don't have any collections yet. Create one below.
         </p>
 
         <ul v-else class="collection-list">
@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
               <span class="count">{{ countIn(collection.id) }}</span>
               <button
                 class="delete-btn"
-                :aria-label="`Eliminar coleção ${collection.name}`"
+                :aria-label="`Delete collection ${collection.name}`"
                 @click="remove(collection.id, collection.name)"
               >
                 ×
@@ -119,15 +119,15 @@ onBeforeUnmount(() => {
         </ul>
 
         <form class="create-form" @submit.prevent="create">
-          <input v-model="newName" type="text" maxlength="60" placeholder="Nome da nova coleção" />
-          <button type="submit" :disabled="!newName.trim()">Criar</button>
+          <input v-model="newName" type="text" maxlength="60" placeholder="New collection name" />
+          <button type="submit" :disabled="!newName.trim()">Create</button>
         </form>
 
         <p v-if="error" class="error">{{ error }}</p>
       </div>
 
       <footer class="footer">
-        <button class="btn-secondary" @click="emit('close')">Concluir</button>
+        <button class="btn-secondary" @click="emit('close')">Done</button>
       </footer>
     </div>
   </div>

@@ -9,7 +9,7 @@ const router = useRouter()
 const route = useRoute()
 const profiles = ref<Profile[]>(findAll())
 const activeProfileId = ref<string | null>(getActiveProfileId())
-const message = ref(route.query.updated === 'true' ? 'Perfil atualizado com sucesso.' : '')
+const message = ref(route.query.updated === 'true' ? 'Profile updated successfully.' : '')
 
 onMounted(() => {
   if (route.query.updated === 'true') {
@@ -36,23 +36,23 @@ function goBack() {
 
 function removeProfile(profile: Profile) {
   if (profiles.value.length === 1) {
-    message.value = 'Não é possível eliminar o último perfil.'
+    message.value = 'You can\'t delete the last profile.'
     return
   }
 
-  if (!window.confirm(`Eliminar o perfil "${profile.name}"?`)) return
+  if (!window.confirm(`Delete the profile "${profile.name}"?`)) return
 
   const result = deleteProfile(profile.id)
 
   if (result.status === 'last-profile') {
-    message.value = 'Não é possível eliminar o último perfil.'
+    message.value = 'You can\'t delete the last profile.'
   } else if (result.status === 'not-found') {
-    message.value = 'O perfil já não existe.'
+    message.value = 'The profile no longer exists.'
   } else if (result.activeProfileChanged) {
     const next = profiles.value.find((p) => p.id === result.newActiveProfileId)
-    message.value = `Perfil eliminado. O perfil ativo passou a ser "${next?.name ?? ''}".`
+    message.value = `Profile deleted. The active profile is now "${next?.name ?? ''}".`
   } else {
-    message.value = 'Perfil eliminado.'
+    message.value = 'Profile deleted.'
   }
 
   refresh()
@@ -62,8 +62,8 @@ function removeProfile(profile: Profile) {
 <template>
   <main class="page-container">
     <header class="page-header">
-      <h2>Definições</h2>
-      <button type="button" class="back-link" @click="goBack">Voltar</button>
+      <h2>Settings</h2>
+      <button type="button" class="back-link" @click="goBack">Back</button>
     </header>
 
     <p v-if="message" class="alert" role="status">{{ message }}</p>
@@ -73,13 +73,13 @@ function removeProfile(profile: Profile) {
         <div class="profile-info">
           <span class="profile-name">
             {{ profile.name }}
-            <span v-if="profile.id === activeProfileId" class="badge">Ativo</span>
+            <span v-if="profile.id === activeProfileId" class="badge">Active</span>
           </span>
           <span class="profile-diet">{{ DIETS[profile.diet] ?? profile.diet }}</span>
         </div>
 
         <div class="profile-actions">
-          <button type="button" class="btn-edit" @click="editProfile(profile)">Editar</button>
+          <button type="button" class="btn-edit" @click="editProfile(profile)">Edit</button>
           <button
             type="button"
             class="btn-delete"
@@ -87,13 +87,13 @@ function removeProfile(profile: Profile) {
             :aria-disabled="profiles.length === 1"
             @click="removeProfile(profile)"
           >
-            Eliminar
+            Delete
           </button>
         </div>
       </li>
     </ul>
 
-    <button type="button" class="btn-new" @click="newProfile">Novo perfil</button>
+    <button type="button" class="btn-new" @click="newProfile">New profile</button>
   </main>
 </template>
 

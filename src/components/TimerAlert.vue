@@ -40,10 +40,10 @@ onMounted(() => {
           <path d="M19 3l3 3" />
         </svg>
       </span>
-      <h2 id="timer-alert-title">Tempo terminado!</h2>
+      <h2 id="timer-alert-title">Time's up!</h2>
       <p id="timer-alert-description" class="timer-alert-description">
         {{
-          timers.length === 1 ? 'Um temporizador chegou ao fim.' : 'Temporizadores chegaram ao fim.'
+          timers.length === 1 ? 'One timer has finished.' : 'Timers have finished.'
         }}
       </p>
 
@@ -51,15 +51,15 @@ onMounted(() => {
         <li v-for="timer in timers" :key="timer.id">
           <span class="timer-alert-details">
             <strong>{{ timer.label }}</strong>
-            <span>Passo {{ timer.stepNumber }}</span>
+            <span>Step {{ timer.stepNumber }}</span>
           </span>
           <button
             type="button"
             class="timer-alert-restart"
-            :aria-label="`Repetir temporizador de ${timer.label}, passo ${timer.stepNumber}`"
+            :aria-label="`Restart timer for ${timer.label}, step ${timer.stepNumber}`"
             @click="emit('restart', timer)"
           >
-            Repetir
+            Restart
           </button>
         </li>
       </ul>
@@ -70,7 +70,7 @@ onMounted(() => {
         class="timer-alert-dismiss"
         @click="emit('dismiss')"
       >
-        OK, continuar
+        OK, continue
       </button>
     </div>
   </div>

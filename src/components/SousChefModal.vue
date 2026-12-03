@@ -59,7 +59,7 @@ async function generate() {
   const selected = items.value.filter((item) => selectedIds.value.has(item.id))
 
   if (selected.length === 0) {
-    error.value = 'Escolhe pelo menos um ingrediente.'
+    error.value = 'Choose at least one ingredient.'
     return
   }
 
@@ -79,7 +79,7 @@ async function generate() {
     emit('generated', response)
   } catch (cause) {
     if (controller?.signal.aborted) return
-    error.value = cause instanceof Error ? cause.message : 'Não foi possível gerar a receita.'
+    error.value = cause instanceof Error ? cause.message : 'Could not generate the recipe.'
   } finally {
     generating.value = false
     stopTicker()
@@ -112,14 +112,14 @@ onBeforeUnmount(() => {
     <div class="modal" role="dialog" aria-modal="true" aria-label="Sous-Chef">
       <header class="header">
         <h2>Sous-Chef</h2>
-        <button class="close-btn" aria-label="Fechar" :disabled="generating" @click="close">
+        <button class="close-btn" aria-label="Close" :disabled="generating" @click="close">
           ×
         </button>
       </header>
 
       <div v-if="generating" class="generating" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
-        <p class="generating-title">A preparar a tua receita…</p>
+        <p class="generating-title">Preparing your recipe…</p>
         <p class="generating-time">{{ elapsed }} s</p>
 
         <ul class="generation-steps">
@@ -133,21 +133,21 @@ onBeforeUnmount(() => {
           </li>
         </ul>
 
-        <p class="generating-hint">Pode demorar até 25 segundos. Não feches esta janela.</p>
+        <p class="generating-hint">This can take up to 25 seconds. Don't close this window.</p>
       </div>
 
       <template v-else>
         <p class="intro">
-          Escolhe os ingredientes que queres aproveitar. A receita segue o perfil ativo e as
-          respetivas restrições.
+          Choose the ingredients you want to use up. The recipe follows the active profile and its
+          restrictions.
         </p>
 
-        <p v-if="!items.length" class="status">A despensa está vazia.</p>
+        <p v-if="!items.length" class="status">The pantry is empty.</p>
 
         <template v-else>
           <label class="select-all">
             <input type="checkbox" :checked="allSelected" @change="toggleAll" />
-            Selecionar tudo ({{ selectedCount }}/{{ items.length }})
+            Select all ({{ selectedCount }}/{{ items.length }})
           </label>
 
           <ul class="item-list">
@@ -168,17 +168,17 @@ onBeforeUnmount(() => {
 
           <div class="controls">
             <label>
-              Dose
+              Servings
               <input v-model.number="servings" type="number" min="1" max="12" />
             </label>
             <label>
-              Tempo máximo (min)
+              Max time (min)
               <input
                 v-model.number="maxMinutes"
                 type="number"
                 min="5"
                 max="240"
-                placeholder="sem limite"
+                placeholder="no limit"
               />
             </label>
           </div>
@@ -188,14 +188,14 @@ onBeforeUnmount(() => {
       </template>
 
       <footer class="footer">
-        <button class="btn btn-secondary" :disabled="generating" @click="close">Cancelar</button>
+        <button class="btn btn-secondary" :disabled="generating" @click="close">Cancel</button>
         <button
           v-if="!generating"
           class="btn btn-primary"
           :disabled="selectedCount === 0"
           @click="generate"
         >
-          Gerar receita
+          Generate recipe
         </button>
       </footer>
     </div>

@@ -22,32 +22,32 @@ const validationError = ref('')
 let previousOverflow = ''
 
 function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString('pt-PT')
+  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB')
 }
 
 function submit() {
   validationError.value = ''
 
   if (!form.name.trim()) {
-    validationError.value = 'Indica o nome do produto.'
+    validationError.value = 'Enter the product name.'
 
     return
   }
 
   if (!Number.isFinite(form.quantity) || form.quantity <= 0) {
-    validationError.value = 'A quantidade deve ser maior do que zero.'
+    validationError.value = 'The quantity must be greater than zero.'
 
     return
   }
 
   if (!parseDateOnly(form.expirationDate)) {
-    validationError.value = 'Indica uma data de validade válida.'
+    validationError.value = 'Enter a valid expiry date.'
 
     return
   }
 
   if (form.expirationDate < dateRange.min || form.expirationDate > dateRange.max) {
-    validationError.value = `A data de validade tem de estar entre ${formatDate(dateRange.min)} e ${formatDate(dateRange.max)}.`
+    validationError.value = `The expiry date must be between ${formatDate(dateRange.min)} and ${formatDate(dateRange.max)}.`
 
     return
   }
@@ -76,44 +76,44 @@ onBeforeUnmount(() => {
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="move-to-pantry-title">
       <header class="header">
         <div>
-          <h2 id="move-to-pantry-title">Mover para a despensa</h2>
+          <h2 id="move-to-pantry-title">Move to pantry</h2>
           <p class="subtitle">{{ item.name }}</p>
         </div>
-        <button type="button" class="close-btn" aria-label="Fechar" @click="emit('cancel')">
+        <button type="button" class="close-btn" aria-label="Close" @click="emit('cancel')">
           ×
         </button>
       </header>
 
       <form @submit.prevent="submit">
         <div class="body">
-          <p class="intro">Confirma os dados do item antes de o adicionar à despensa.</p>
+          <p class="intro">Check the item details before adding it to the pantry.</p>
 
           <label>
-            Nome do produto
+            Product name
             <input v-model.trim="form.name" type="text" autocomplete="off" maxlength="80" required />
           </label>
 
           <label>
-            Categoria
+            Category
             <select v-model="form.category" required>
               <option v-for="(label, id) in categories" :key="id" :value="id">{{ label }}</option>
             </select>
           </label>
 
           <label>
-            Quantidade
+            Quantity
             <input v-model.number="form.quantity" type="number" min="0.01" step="0.01" required />
           </label>
 
           <label>
-            Unidade
+            Unit
             <select v-model="form.unit" required>
               <option v-for="(label, id) in UNITS" :key="id" :value="id">{{ label }}</option>
             </select>
           </label>
 
           <label>
-            Data de validade
+            Expiry date
             <DateInput
               v-model="form.expirationDate"
               :min="dateRange.min"
@@ -128,8 +128,8 @@ onBeforeUnmount(() => {
         </div>
 
         <footer class="footer">
-          <button type="button" class="btn-secondary" @click="emit('cancel')">Cancelar</button>
-          <button type="submit" class="btn-primary">Adicionar à despensa</button>
+          <button type="button" class="btn-secondary" @click="emit('cancel')">Cancel</button>
+          <button type="submit" class="btn-primary">Add to pantry</button>
         </footer>
       </form>
     </div>

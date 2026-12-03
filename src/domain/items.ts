@@ -1,22 +1,22 @@
 export const CATEGORIES: Record<string, string> = {
-  fruits: 'Frutas',
-  vegetables: 'Legumes',
-  meat: 'Carnes',
-  fish: 'Peixe',
-  dairy: 'Laticínios',
-  pantry: 'Mercearia',
-  drinks: 'Bebidas',
-  frozen: 'Congelados',
-  other: 'Outros',
+  fruits: 'Fruits',
+  vegetables: 'Vegetables',
+  meat: 'Meat',
+  fish: 'Fish',
+  dairy: 'Dairy',
+  pantry: 'Pantry',
+  drinks: 'Drinks',
+  frozen: 'Frozen',
+  other: 'Other',
 }
 
 export const UNITS = {
-  unit: 'Unidade(s)',
+  unit: 'Unit(s)',
   kg: 'kg',
   g: 'g',
   l: 'L',
   ml: 'ml',
-  pack: 'Embalagem',
+  pack: 'Pack',
 } as const
 
 export type ItemCategory = keyof typeof CATEGORIES | (string & {})

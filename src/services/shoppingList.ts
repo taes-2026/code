@@ -22,7 +22,7 @@ export function addShoppingItem(data: {
 }): ShoppingListItem {
   const cleanName = data.name.trim()
   if (!cleanName) {
-    throw new Error('Nome do item é obrigatório.')
+    throw new Error('Item name is required.')
   }
 
   const item: ShoppingListItem = {
@@ -116,7 +116,7 @@ export function removeShoppingItem(id: string): void {
  */
 export function moveShoppingItemToPantry(id: string, form: ItemForm): InventoryItem {
   if (!findShoppingItem(id)) {
-    throw new Error('O item já não existe na lista de compras.')
+    throw new Error('The item no longer exists in the shopping list.')
   }
 
   const created = createPantryItem(form)

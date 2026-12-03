@@ -13,15 +13,15 @@ import type {
 const baseUrl = import.meta.env.VITE_SOUS_CHEF_URL ?? '/api'
 
 const ERROR_MESSAGES: Record<string, string> = {
-  invalid_input: 'Os ingredientes ou o perfil não são válidos. Revê os dados e tenta outra vez.',
-  rate_limited: 'Demasiados pedidos seguidos. Espera um minuto e tenta novamente.',
-  upstream_rate_limited: 'O serviço de IA está ocupado. Tenta novamente dentro de instantes.',
-  upstream_refused: 'O serviço de IA recusou gerar esta receita.',
-  upstream_timeout: 'O serviço de IA demorou demasiado a responder. Tenta outra vez.',
-  invalid_model_output: 'A receita gerada não respeitou as restrições do perfil. Tenta novamente.',
-  upstream_error: 'Não foi possível contactar o serviço de IA.',
-  misconfigured: 'O serviço de IA está mal configurado.',
-  internal: 'Ocorreu um erro inesperado ao gerar a receita.',
+  invalid_input: 'The ingredients or profile are not valid. Check the data and try again.',
+  rate_limited: 'Too many requests in a row. Wait a minute and try again.',
+  upstream_rate_limited: 'The AI service is busy. Try again in a moment.',
+  upstream_refused: 'The AI service refused to generate this recipe.',
+  upstream_timeout: 'The AI service took too long to respond. Try again.',
+  invalid_model_output: 'The generated recipe did not respect the profile restrictions. Try again.',
+  upstream_error: 'Could not contact the AI service.',
+  misconfigured: 'The AI service is misconfigured.',
+  internal: 'An unexpected error occurred while generating the recipe.',
 }
 
 function today(): string {
@@ -84,7 +84,7 @@ export async function generateRecipe(
   } catch (cause) {
     if (signal?.aborted) throw cause
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      throw new Error('Sem ligação à internet. Não é possível gerar receitas novas offline.')
+      throw new Error('No internet connection. You cannot generate new recipes offline.')
     }
     throw new Error(ERROR_MESSAGES.upstream_error)
   }

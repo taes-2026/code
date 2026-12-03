@@ -18,8 +18,8 @@ const expired = computed(() => {
 
 <template>
   <section v-if="expiring.length > 0" class="expiring" aria-labelledby="expiring-title">
-    <h2 id="expiring-title">A expirar nas próximas {{ EXPIRING_WINDOW_HOURS }} h</h2>
-    <p class="hint">Consome estes produtos primeiro.</p>
+    <h2 id="expiring-title">Expiring in the next {{ EXPIRING_WINDOW_HOURS }} h</h2>
+    <p class="hint">Use these products first.</p>
 
     <ul>
       <li v-for="item in expiring" :key="item.id">
@@ -31,8 +31,8 @@ const expired = computed(() => {
   </section>
 
   <section v-if="expired.length > 0" class="expired" aria-labelledby="expired-title">
-    <h2 id="expired-title">Expirados</h2>
-    <p class="hint">Estes produtos já expiraram.</p>
+    <h2 id="expired-title">Expired</h2>
+    <p class="hint">These products have already expired.</p>
 
     <ul>
       <li v-for="item in expired" :key="item.id">

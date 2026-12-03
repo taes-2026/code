@@ -57,14 +57,14 @@ export function findAllCollections(): RecipeCollection[] {
 export function createCollection(name: string): RecipeCollection {
   const cleanName = name.trim()
 
-  if (!cleanName) throw new Error('Indica o nome da coleção.')
+  if (!cleanName) throw new Error('Enter a collection name.')
 
   if (
     findAllCollections().some(
       (collection) => collection.name.toLowerCase() === cleanName.toLowerCase(),
     )
   ) {
-    throw new Error('Já existe uma coleção com esse nome.')
+    throw new Error('A collection with that name already exists.')
   }
 
   const collection: RecipeCollection = {

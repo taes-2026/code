@@ -69,7 +69,7 @@ describe('moveShoppingItemToPantry', () => {
     vi.mocked(find).mockReturnValue([])
 
     expect(() => moveShoppingItemToPantry('missing', FORM)).toThrow(
-      'O item já não existe na lista de compras.',
+      'The item no longer exists in the shopping list.',
     )
     expect(createPantryItem).not.toHaveBeenCalled()
   })

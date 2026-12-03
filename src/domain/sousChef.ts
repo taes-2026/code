@@ -1,9 +1,9 @@
 export const GENERATION_STEPS = [
-  'A ler os ingredientes escolhidos…',
-  'A aplicar o perfil e as restrições…',
-  'A procurar uma combinação que funcione…',
-  'A escrever os passos e os tempos…',
-  'A validar a receita…',
+  'Reading the chosen ingredients…',
+  'Applying your profile and restrictions…',
+  'Looking for a combination that works…',
+  'Writing the steps and timings…',
+  'Validating the recipe…',
 ] as const
 
 export function generationStep(elapsedSeconds: number): number {
@@ -16,12 +16,12 @@ export function totalMinutes(prepMinutes: number, cookMinutes: number): number {
 }
 
 export const UNIT_LABELS: Record<string, string> = {
-  unit: 'un',
+  unit: 'unit',
   kg: 'kg',
   g: 'g',
   l: 'L',
   ml: 'ml',
-  pack: 'emb.',
+  pack: 'pack',
 }
 
 export function unitLabel(unit: string): string {

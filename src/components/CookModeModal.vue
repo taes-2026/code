@@ -172,17 +172,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="cook-overlay" role="dialog" aria-modal="true" aria-label="Modo cozinha">
+  <div class="cook-overlay" role="dialog" aria-modal="true" aria-label="Cook mode">
     <div class="cook">
       <header class="cook-header">
         <div class="heading">
-          <span class="eyebrow">Modo cozinha</span>
+          <span class="eyebrow">Cook mode</span>
           <h2 :title="recipe.title">{{ recipe.title }}</h2>
         </div>
         <button
           type="button"
           class="close-btn"
-          aria-label="Sair do modo cozinha"
+          aria-label="Exit cook mode"
           @click="emit('close')"
         >
           ×
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
         v-if="steps.length"
         class="progress-track"
         role="progressbar"
-        aria-label="Progresso da receita"
+        aria-label="Recipe progress"
         :aria-valuenow="current + 1"
         :aria-valuemin="1"
         :aria-valuemax="steps.length"
@@ -202,19 +202,19 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="steps.length === 0" class="empty">
-        <p>Esta receita não tem instruções disponíveis.</p>
-        <button type="button" class="nav primary" @click="emit('close')">Fechar</button>
+        <p>This recipe has no instructions available.</p>
+        <button type="button" class="nav primary" @click="emit('close')">Close</button>
       </div>
 
       <div v-else-if="completed" class="complete">
         <span class="complete-check" aria-hidden="true">✓</span>
-        <h2>Refeição concluída!</h2>
-        <p class="complete-text">Guarda esta receita para a voltares a cozinhar mais tarde.</p>
+        <h2>Meal complete!</h2>
+        <p class="complete-text">Save this recipe so you can cook it again later.</p>
         <p v-if="preparationCount > 0" class="preparation-note" role="status">
           {{
             preparationCount === 1
-              ? 'Esta é a primeira vez que preparas esta receita.'
-              : `Já preparaste esta receita ${preparationCount} vezes.`
+              ? 'This is the first time you\'ve prepared this recipe.'
+              : `You've prepared this recipe ${preparationCount} times.`
           }}
         </p>
 
@@ -223,11 +223,11 @@ onBeforeUnmount(() => {
           class="pantry-warning"
           role="status"
         >
-          <p v-if="pantryUpdateFailed">Não foi possível atualizar a despensa.</p>
+          <p v-if="pantryUpdateFailed">Could not update the pantry.</p>
           <template v-else>
             <p>
-              Estes ingredientes não foram descontados porque o item não existe na despensa ou a
-              unidade não coincide:
+              These ingredients were not deducted because the item is not in the pantry or the
+              unit doesn't match:
             </p>
             <ul>
               <li
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
         </div>
 
         <p v-if="removedSummary" class="pantry-removed" role="status">
-          <span aria-hidden="true">✓</span> Removido da despensa: {{ removedSummary }}
+          <span aria-hidden="true">✓</span> Removed from the pantry: {{ removedSummary }}
         </p>
 
         <div class="summary-wrap">
@@ -249,15 +249,15 @@ onBeforeUnmount(() => {
         </div>
 
         <p v-if="saved" class="saved-note" role="status">
-          Receita guardada nas tuas receitas.
+          Recipe saved to your recipes.
         </p>
 
         <div class="complete-actions">
           <button v-if="!saved" type="button" class="nav primary" @click="saveRecipe">
-            Guardar receita
+            Save recipe
           </button>
           <button type="button" class="nav secondary" @click="emit('close')">
-            {{ saved ? 'Concluir' : 'Agora não' }}
+            {{ saved ? 'Done' : 'Not now' }}
           </button>
         </div>
       </div>
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
               :aria-hidden="index !== current"
               :inert="index !== current"
             >
-              <p class="step-count">Passo {{ index + 1 }} de {{ steps.length }}</p>
+              <p class="step-count">Step {{ index + 1 }} of {{ steps.length }}</p>
 
               <div class="slide-grid">
                 <p class="step-text">
@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
 
                 <div class="slide-aside">
                   <aside class="ingredients">
-                    <h3>Ingredientes deste passo</h3>
+                    <h3>Ingredients for this step</h3>
                     <ul v-if="step.ingredients.length">
                       <li
                         v-for="(ingredient, ingredientIndex) in step.ingredients"
@@ -294,18 +294,18 @@ onBeforeUnmount(() => {
                           v-if="isMissing(ingredient)"
                           class="missing-ingredient"
                           role="img"
-                          aria-label="Não tens este ingrediente na despensa"
-                          title="Não tens este ingrediente na despensa"
+                          aria-label="You don't have this ingredient in your pantry"
+                          title="You don't have this ingredient in your pantry"
                           >!</span
                         >
                         {{ ingredient.original }}
                       </li>
                     </ul>
-                    <p v-else class="muted">Sem ingredientes específicos neste passo.</p>
+                    <p v-else class="muted">No specific ingredients for this step.</p>
                   </aside>
 
                   <aside v-if="step.timedActions.length" class="timers">
-                    <h3>Temporizadores</h3>
+                    <h3>Timers</h3>
                     <div class="timer-presets">
                       <button
                         v-for="action in step.timedActions"
@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
 
         <TimerAlert :timers="finishedTimers" @dismiss="dismissFinished" @restart="toggleTimer" />
 
-        <div v-if="timers.length" class="timer-panel" role="group" aria-label="Temporizadores ativos">
+        <div v-if="timers.length" class="timer-panel" role="group" aria-label="Active timers">
           <div
             v-for="timer in timers"
             :key="timer.id"
@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
           >
             <div class="timer-main">
               <span class="timer-clock">{{ formatClock(timer.remaining) }}</span>
-              <span class="timer-meta">{{ timer.label }} · Passo {{ timer.stepNumber }}</span>
+              <span class="timer-meta">{{ timer.label }} · Step {{ timer.stepNumber }}</span>
             </div>
 
             <div class="timer-actions">
@@ -344,12 +344,12 @@ onBeforeUnmount(() => {
                 class="timer-btn"
                 :aria-label="
                   timer.running
-                    ? 'Pausar temporizador'
+                    ? 'Pause timer'
                     : timer.finished
-                      ? 'Reiniciar temporizador'
-                      : 'Retomar temporizador'
+                      ? 'Restart timer'
+                      : 'Resume timer'
                 "
-                :title="timer.running ? 'Pausar' : timer.finished ? 'Reiniciar' : 'Retomar'"
+                :title="timer.running ? 'Pause' : timer.finished ? 'Restart' : 'Resume'"
                 @click="toggleTimer(timer)"
               >
                 {{ timer.running ? '‖' : '▶' }}
@@ -357,8 +357,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="timer-btn"
-                aria-label="Reiniciar temporizador"
-                title="Reiniciar"
+                aria-label="Restart timer"
+                title="Restart"
                 @click="resetTimer(timer)"
               >
                 ↺
@@ -366,8 +366,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="timer-btn"
-                aria-label="Fechar temporizador"
-                title="Fechar"
+                aria-label="Close timer"
+                title="Close"
                 @click="dismissTimer(timer)"
               >
                 ×
@@ -378,14 +378,14 @@ onBeforeUnmount(() => {
 
         <footer class="cook-footer">
           <button type="button" class="nav secondary" :disabled="current === 0" @click="previous">
-            ← Anterior
+            ← Previous
           </button>
 
           <span class="position">{{ current + 1 }} / {{ steps.length }}</span>
 
-          <button v-if="!isLast" type="button" class="nav primary" @click="next">Seguinte →</button>
+          <button v-if="!isLast" type="button" class="nav primary" @click="next">Next →</button>
           <button v-else type="button" class="nav primary" @click="startFinish">
-            Concluir refeição
+            Finish meal
           </button>
         </footer>
       </template>

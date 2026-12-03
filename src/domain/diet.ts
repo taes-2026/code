@@ -1,30 +1,30 @@
 export const DIETS = {
-  omnivore: 'Omnívoro',
-  vegetarian: 'Vegetariano',
-  vegan: 'Vegano',
-  pescetarian: 'Pescetariano',
+  omnivore: 'Omnivore',
+  vegetarian: 'Vegetarian',
+  vegan: 'Vegan',
+  pescetarian: 'Pescatarian',
 } as const
 
 export const INTOLERANCES = {
   dairy: 'Lactose',
-  gluten: 'Glúten',
-  peanut: 'Amendoins',
-  egg: 'Ovos',
-  grain: 'Cereais',
-  seafood: 'Frutos do mar',
-  sesame: 'Sésamo',
-  shellfish: 'Crustáceos',
-  soy: 'Soja',
-  sulfite: 'Sulfito',
-  treenut: 'Frutos secos',
-  wheat: 'Trigo',
+  gluten: 'Gluten',
+  peanut: 'Peanuts',
+  egg: 'Eggs',
+  grain: 'Grains',
+  seafood: 'Seafood',
+  sesame: 'Sesame',
+  shellfish: 'Shellfish',
+  soy: 'Soy',
+  sulfite: 'Sulfites',
+  treenut: 'Tree nuts',
+  wheat: 'Wheat',
 } as const
 
 export const RESTRICTIONS = {
-  pork: 'Carne de Porco',
-  sugar: 'Açúcar',
-  beef: 'Carne de vaca',
-  alcohol: 'Álcool',
+  pork: 'Pork',
+  sugar: 'Sugar',
+  beef: 'Beef',
+  alcohol: 'Alcohol',
 } as const
 
 export type Diet = keyof typeof DIETS

@@ -43,7 +43,7 @@ async function submit() {
   error.value = ''
 
   if (!form.name.trim()) {
-    error.value = 'Indica o nome do perfil.'
+    error.value = 'Enter the profile name.'
 
     return
   }
@@ -63,7 +63,7 @@ async function submit() {
       await router.push({ name: 'dashboard' })
     }
   } catch {
-    error.value = 'Não foi possível guardar o perfil.'
+    error.value = 'Could not save the profile.'
   } finally {
     loading.value = false
   }
@@ -73,24 +73,24 @@ async function submit() {
 <template>
   <main class="auth setup">
     <template v-if="profileNotFound">
-      <h1>Perfil não encontrado</h1>
-      <p class="error" role="alert">O perfil que tentaste editar já não existe.</p>
+      <h1>Profile not found</h1>
+      <p class="error" role="alert">The profile you tried to edit no longer exists.</p>
       <router-link :to="fromSettings ? '/settings' : '/dashboard'" class="switch">
-        Voltar
+        Back
       </router-link>
     </template>
 
     <template v-else>
-      <h1>{{ isEditing ? 'Editar perfil' : 'Novo perfil' }}</h1>
+      <h1>{{ isEditing ? 'Edit profile' : 'New profile' }}</h1>
 
       <form @submit.prevent="submit">
         <label>
-          Nome do perfil
+          Profile name
           <input v-model.trim="form.name" type="text" autocomplete="name" maxlength="80" required />
         </label>
 
         <label>
-          Dieta
+          Diet
           <select v-model="form.diet" required>
             <option v-for="(label, id) in DIETS" :key="id" :value="id">
               {{ label }}
@@ -99,7 +99,7 @@ async function submit() {
         </label>
 
         <fieldset>
-          <legend>Intolerâncias</legend>
+          <legend>Intolerances</legend>
           <label v-for="(label, id) in INTOLERANCES" :key="id" class="check">
             <input v-model="form.intolerances" type="checkbox" :value="id" />
             {{ label }}
@@ -107,7 +107,7 @@ async function submit() {
         </fieldset>
 
         <fieldset>
-          <legend>Restrições</legend>
+          <legend>Restrictions</legend>
           <label v-for="(label, id) in RESTRICTIONS" :key="id" class="check">
             <input v-model="form.restrictions" type="checkbox" :value="id" />
             {{ label }}
@@ -117,7 +117,7 @@ async function submit() {
         <p v-if="error" class="error">{{ error }}</p>
 
         <button type="submit" :disabled="loading">
-          {{ loading ? '...' : isEditing ? 'Guardar alterações' : 'Começar' }}
+          {{ loading ? '...' : isEditing ? 'Save changes' : 'Get started' }}
         </button>
 
         <router-link
@@ -125,7 +125,7 @@ async function submit() {
           :to="fromSettings ? '/settings' : '/dashboard'"
           class="switch"
         >
-          {{ fromSettings ? 'Cancelar e voltar às definições' : 'Cancelar e voltar à dashboard' }}
+          {{ fromSettings ? 'Cancel and go back to settings' : 'Cancel and go back to the dashboard' }}
         </router-link>
       </form>
     </template>

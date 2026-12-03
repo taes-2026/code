@@ -38,8 +38,8 @@ const error = ref('')
 const loading = ref(false)
 const notice = scanned
   ? scannedName
-    ? 'Produto encontrado no catálogo. Confirma os dados antes de guardar.'
-    : 'Não foi possível obter os dados do produto. Preenche os campos e mantém o código de barras.'
+    ? 'Product found in the catalogue. Check the details before saving.'
+    : 'Could not get the product details. Fill in the fields and keep the barcode.'
   : ''
 
 function queryValue(value: unknown): string | undefined {
@@ -68,32 +68,32 @@ function readBarcode(value: string | undefined): string | undefined {
 }
 
 function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString('pt-PT')
+  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB')
 }
 
 async function save() {
   error.value = ''
 
   if (!form.name.trim()) {
-    error.value = 'Indica o nome do produto.'
+    error.value = 'Enter the product name.'
 
     return
   }
 
   if (!Number.isFinite(form.quantity) || form.quantity <= 0) {
-    error.value = 'A quantidade deve ser maior do que zero.'
+    error.value = 'The quantity must be greater than zero.'
 
     return
   }
 
   if (!parseDateOnly(form.expirationDate)) {
-    error.value = 'Indica uma data de validade válida.'
+    error.value = 'Enter a valid expiry date.'
 
     return
   }
 
   if (form.expirationDate < dateRange.min || form.expirationDate > dateRange.max) {
-    error.value = `A data de validade tem de estar entre ${formatDate(dateRange.min)} e ${formatDate(dateRange.max)}.`
+    error.value = `The expiry date must be between ${formatDate(dateRange.min)} and ${formatDate(dateRange.max)}.`
 
     return
   }
@@ -111,7 +111,7 @@ async function save() {
     })
     await router.push({ name: 'dashboard' })
   } catch {
-    error.value = 'Não foi possível guardar o produto.'
+    error.value = 'Could not save the product.'
   } finally {
     loading.value = false
   }
@@ -121,41 +121,41 @@ async function save() {
 <template>
   <main class="entry">
     <header>
-      <h1>Introduzir produto</h1>
-      <RouterLink :to="{ name: 'product-entry' }" class="back">Voltar</RouterLink>
+      <h1>Enter product</h1>
+      <RouterLink :to="{ name: 'product-entry' }" class="back">Back</RouterLink>
     </header>
 
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 
     <form @submit.prevent="save">
       <label>
-        Nome do produto
+        Product name
         <input v-model.trim="form.name" type="text" autocomplete="off" maxlength="80" required />
       </label>
 
-      <p v-if="barcode" class="barcode">Código de barras: {{ barcode }}</p>
+      <p v-if="barcode" class="barcode">Barcode: {{ barcode }}</p>
 
       <label>
-        Categoria
+        Category
         <select v-model="form.category" required>
           <option v-for="(label, id) in categoriesList" :key="id" :value="id">{{ label }}</option>
         </select>
       </label>
 
       <label>
-        Quantidade
+        Quantity
         <input v-model.number="form.quantity" type="number" min="0.01" step="0.01" required />
       </label>
 
       <label>
-        Unidade
+        Unit
         <select v-model="form.unit" required>
           <option v-for="(label, id) in UNITS" :key="id" :value="id">{{ label }}</option>
         </select>
       </label>
 
       <label>
-        Data de validade
+        Expiry date
         <DateInput
           v-model="form.expirationDate"
           :min="dateRange.min"
@@ -167,7 +167,7 @@ async function save() {
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
       <button type="submit" :disabled="loading">
-        {{ loading ? 'A guardar...' : 'Guardar produto' }}
+        {{ loading ? 'Saving...' : 'Save product' }}
       </button>
     </form>
   </main>

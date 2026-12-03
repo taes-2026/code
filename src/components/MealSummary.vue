@@ -14,28 +14,28 @@ function formatPercent(value: number | null): string {
 </script>
 
 <template>
-  <section class="meal-summary" aria-label="Resumo da refeição">
+  <section class="meal-summary" aria-label="Meal summary">
     <header class="summary-header">
-      <h3>Resumo da refeição</h3>
+      <h3>Meal summary</h3>
       <p class="recipe-name">{{ summary.title }}</p>
       <ul class="facts">
         <li>
           <strong>{{ summary.servings }}</strong>
-          <span>Porções</span>
+          <span>Servings</span>
         </li>
         <li>
           <strong>{{ summary.readyInMinutes }} min</strong>
-          <span>Tempo total</span>
+          <span>Total time</span>
         </li>
         <li v-if="summary.calories">
           <strong>{{ summary.calories.amount }} {{ summary.calories.unit }}</strong>
-          <span>Calorias / porção</span>
+          <span>Calories / serving</span>
         </li>
       </ul>
     </header>
 
     <section class="block">
-      <h4>Ingredientes</h4>
+      <h4>Ingredients</h4>
       <ul v-if="summary.ingredients.length" class="ingredient-list">
         <li
           v-for="(ingredient, index) in summary.ingredients"
@@ -44,17 +44,17 @@ function formatPercent(value: number | null): string {
           {{ ingredient.original }}
         </li>
       </ul>
-      <p v-else class="muted">Sem ingredientes disponíveis.</p>
+      <p v-else class="muted">No ingredients available.</p>
     </section>
 
     <section class="block">
-      <h4>Informação nutricional <small>por porção</small></h4>
+      <h4>Nutrition information <small>per serving</small></h4>
       <table v-if="hasNutrition" class="nutrition-table">
         <thead>
           <tr>
-            <th scope="col">Nutriente</th>
-            <th scope="col">Quantidade</th>
-            <th scope="col">% diário</th>
+            <th scope="col">Nutrient</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">% daily value</th>
           </tr>
         </thead>
         <tbody>
@@ -65,7 +65,7 @@ function formatPercent(value: number | null): string {
           </tr>
         </tbody>
       </table>
-      <p v-else class="muted">Informação nutricional indisponível para esta receita.</p>
+      <p v-else class="muted">Nutrition information unavailable for this recipe.</p>
     </section>
   </section>
 </template>

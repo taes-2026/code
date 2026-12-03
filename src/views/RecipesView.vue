@@ -113,7 +113,7 @@ async function loadRecipes() {
 
         rawRecipes.value = await searchRecipes(query.value, base, 20, { prioritize: base })
     } catch (e) {
-        error.value = e instanceof Error ? e.message : 'Erro desconhecido'
+        error.value = e instanceof Error ? e.message : 'Unknown error'
         rawRecipes.value = []
     } finally {
         loading.value = false
@@ -145,22 +145,22 @@ async function clearIngredients() {
 <template>
     <main class="page-container">
         <header class="page-header">
-            <h2>Receitas</h2>
+            <h2>Recipes</h2>
             <div class="header-links">
-                <router-link to="/shopping-list" class="back-link">Lista de compras</router-link>
-                <router-link to="/bookmarks" class="back-link">Guardadas</router-link>
-                <router-link to="/" class="back-link">Voltar</router-link>
+                <router-link to="/shopping-list" class="back-link">Shopping list</router-link>
+                <router-link to="/bookmarks" class="back-link">Saved</router-link>
+                <router-link to="/" class="back-link">Back</router-link>
             </div>
         </header>
 
         <p v-if="activeProfile" class="profile-hint">
-            Sugestões adaptadas ao perfil de <strong>{{ activeProfile.name }}</strong> ({{ DIETS[activeProfile.diet] ??
+            Suggestions tailored to the profile of <strong>{{ activeProfile.name }}</strong> ({{ DIETS[activeProfile.diet] ??
                 activeProfile.diet }})
         </p>
 
         <form class="search-form" @submit.prevent="loadRecipes">
-            <input v-model="query" type="search" placeholder="Pesquisar receitas (ex: pasta)" />
-            <button type="submit" class="btn-submit" :disabled="loading">Pesquisar</button>
+            <input v-model="query" type="search" placeholder="Search recipes (e.g. pasta)" />
+            <button type="submit" class="btn-submit" :disabled="loading">Search</button>
         </form>
 
         <div class="action-row">
@@ -168,7 +168,7 @@ async function clearIngredients() {
                 Select items
             </button>
             <button type="button" class="btn-submit" :disabled="loading" @click="showSousChefModal = true">
-                Sous-Chef (IA)
+                Sous-Chef (AI)
             </button>
         </div>
 
@@ -178,28 +178,28 @@ async function clearIngredients() {
                 {{ name }} ✕
             </button>
             <button type="button" class="chip chip-clear" :disabled="loading" @click="clearIngredients">
-                Limpar tudo
+                Clear all
             </button>
         </div>
 
         <h2 class="section-title">Suggested recipes based on your pantry</h2>
 
         <div v-if="recipes.length > 0" class="toolbar">
-            <span class="results-count">{{ recipes.length }} receitas encontradas</span>
+            <span class="results-count">{{ recipes.length }} recipes found</span>
             <div class="sort-controls">
-                <label for="sort-select">Ordenar por:</label>
+                <label for="sort-select">Sort by:</label>
                 <select id="sort-select" v-model="sortBy" class="sort-select">
-                    <option value="expiring">Produtos a expirar primeiro</option>
-                    <option value="overlap">Maior correspondência (%)</option>
-                    <option value="missing">Menos ingredientes em falta</option>
-                    <option value="name">Nome (A-Z)</option>
+                    <option value="expiring">Expiring products first</option>
+                    <option value="overlap">Best pantry match (%)</option>
+                    <option value="missing">Fewest missing ingredients</option>
+                    <option value="name">Name (A-Z)</option>
                 </select>
             </div>
         </div>
 
-        <p v-if="loading" class="status">A carregar receitas...</p>
+        <p v-if="loading" class="status">Loading recipes...</p>
         <p v-else-if="error" class="status error">{{ error }}</p>
-        <p v-else-if="recipes.length === 0" class="status">Nenhuma receita encontrada.</p>
+        <p v-else-if="recipes.length === 0" class="status">No recipes found.</p>
 
         <div v-else class="recipe-grid">
             <article v-for="recipe in recipes" :key="recipe.id" class="recipe-card" role="button" tabindex="0"
@@ -209,11 +209,11 @@ async function clearIngredients() {
                     <div class="card-overlay-badges">
                         <span v-if="recipe.overlapPercentage !== undefined" class="card-overlap-badge"
                             :class="getOverlapTone(recipe.overlapPercentage)"
-                            :title="`${recipe.overlapPercentage}% dos ingredientes disponíveis`">
+                            :title="`${recipe.overlapPercentage}% of ingredients available`">
                             {{ recipe.overlapPercentage }}%
                         </span>
-                        <span v-if="recipe.usesExpiring" class="card-expiring-badge" title="Usa ingredientes a expirar">
-                            A expirar
+                        <span v-if="recipe.usesExpiring" class="card-expiring-badge" title="Uses expiring ingredients">
+                            Expiring
                         </span>
                     </div>
                     <BookmarkButton class="card-bookmark" :recipe="recipe"
@@ -223,17 +223,17 @@ async function clearIngredients() {
                     <h3>{{ recipe.title }}</h3>
                     <div v-if="recipe.totalIngredients" class="card-stats">
                         <span class="stat-badge in-stock">
-                            {{ recipe.usedIngredientCount }} em stock
+                            {{ recipe.usedIngredientCount }} in stock
                         </span>
                         <span v-if="recipe.missedIngredientCount" class="stat-badge missing">
-                            {{ recipe.missedIngredientCount }} em falta
+                            {{ recipe.missedIngredientCount }} missing
                         </span>
                         <span v-if="countFor(recipe.id) > 0" class="stat-badge prepared">
-                            {{ countFor(recipe.id) }}x preparada
+                            {{ countFor(recipe.id) }}x prepared
                         </span>
                     </div>
                     <p v-if="recipe.usesExpiring && recipe.expiringIngredients?.length" class="card-expiring-info">
-                        Aproveita: <strong>{{ recipe.expiringIngredients.join(', ') }}</strong>
+                        Use up: <strong>{{ recipe.expiringIngredients.join(', ') }}</strong>
                     </p>
                 </div>
             </article>

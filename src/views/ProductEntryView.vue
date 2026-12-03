@@ -17,7 +17,7 @@ let lookupController: AbortController | null = null
 function startScan() {
   cancelLookup()
   lastBarcode.value = ''
-  notice.value = 'A iniciar a câmara...'
+  notice.value = 'Starting the camera...'
   scannerOpen.value = true
 }
 
@@ -29,7 +29,7 @@ function closeScanner() {
 
 function onCameraError(message: string) {
   scannerOpen.value = false
-  notice.value = `${message} Carrega uma imagem do código de barras ou introduz os dados manualmente.`
+  notice.value = `${message} Upload a barcode image or enter the details manually.`
 }
 
 async function onBarcodeDetected(rawCode: string) {
@@ -38,13 +38,13 @@ async function onBarcodeDetected(rawCode: string) {
   const code = rawCode.replace(/\D/g, '')
 
   if (!code) {
-    notice.value = 'Não foi possível ler o código de barras.'
+    notice.value = 'Could not read the barcode.'
 
     return
   }
 
   lastBarcode.value = code
-  notice.value = `Código ${code} detetado. A procurar o produto...`
+  notice.value = `Barcode ${code} detected. Looking up the product...`
 
   cancelLookup()
 
@@ -59,7 +59,7 @@ async function onBarcodeDetected(rawCode: string) {
     if (lookupController !== controller) return
 
     if (!product) {
-      notice.value = 'Produto não encontrado no catálogo. Introduz os dados manualmente.'
+      notice.value = 'Product not found in the catalogue. Enter the details manually.'
 
       return
     }
@@ -79,8 +79,8 @@ async function onBarcodeDetected(rawCode: string) {
     if (lookupController !== controller) return
 
     notice.value = controller.signal.aborted
-      ? 'A procura demorou demasiado tempo. Tenta novamente ou introduz os dados manualmente.'
-      : 'Não foi possível consultar a base de dados de produtos. Carrega uma imagem ou introduz os dados manualmente.'
+      ? 'The search took too long. Try again or enter the details manually.'
+      : 'Could not query the product database. Upload an image or enter the details manually.'
   } finally {
     clearTimeout(timeout)
 
@@ -97,7 +97,7 @@ async function onImageSelected(event: Event) {
   if (!file) return
 
   if (!file.type.startsWith('image/')) {
-    notice.value = 'Seleciona um ficheiro de imagem.'
+    notice.value = 'Select an image file.'
 
     return
   }
@@ -105,21 +105,21 @@ async function onImageSelected(event: Event) {
   cancelLookup()
   scannerOpen.value = false
   decodingImage.value = true
-  notice.value = 'A analisar a imagem...'
+  notice.value = 'Analysing image...'
 
   try {
     const code = await decodeBarcodeFromImage(file)
 
     if (!code) {
       notice.value =
-        'Não foi possível ler um código de barras nesta imagem. Tenta outra fotografia ou introduz os dados manualmente.'
+        'Could not read a barcode in this image. Try another photo or enter the details manually.'
 
       return
     }
 
     await onBarcodeDetected(code)
   } catch {
-    notice.value = 'Não foi possível analisar a imagem. Introduz os dados manualmente.'
+    notice.value = 'Could not analyse the image. Enter the details manually.'
   } finally {
     decodingImage.value = false
   }
@@ -145,24 +145,24 @@ onBeforeUnmount(cancelLookup)
 <template>
   <main class="entry">
     <header>
-      <h1>Adicionar produto</h1>
-      <RouterLink :to="{ name: 'dashboard' }" class="back">Voltar</RouterLink>
+      <h1>Add product</h1>
+      <RouterLink :to="{ name: 'dashboard' }" class="back">Back</RouterLink>
     </header>
 
-    <p class="intro">Como queres adicionar o produto?</p>
+    <p class="intro">How do you want to add the product?</p>
 
     <div class="actions">
       <button type="button" :disabled="decodingImage" @click="startScan">
-        Digitalizar código de barras
+        Scan barcode
       </button>
 
       <label class="file-button" :class="{ disabled: decodingImage }">
-        {{ decodingImage ? 'A analisar imagem...' : 'Carregar imagem do código de barras' }}
+        {{ decodingImage ? 'Analysing image...' : 'Upload barcode image' }}
         <input type="file" accept="image/*" :disabled="decodingImage" @change="onImageSelected" />
       </label>
 
       <button type="button" class="secondary" @click="goToManualEntry">
-        Introduzir manualmente
+        Enter manually
       </button>
     </div>
 

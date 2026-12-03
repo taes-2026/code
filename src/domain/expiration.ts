@@ -70,7 +70,7 @@ function expirationMs(item: InventoryItem): number {
 }
 
 export function compareByExpiration(a: InventoryItem, b: InventoryItem): number {
-  return expirationMs(a) - expirationMs(b) || a.name.localeCompare(b.name, 'pt-PT')
+  return expirationMs(a) - expirationMs(b) || a.name.localeCompare(b.name, 'en-GB')
 }
 
 export type ExpirationState = 'expired' | 'expiring' | 'ok'
@@ -118,13 +118,13 @@ export function describeExpiration(expirationDate: string, now: Date): string {
 
   const remaining = expiresAt.getTime() - now.getTime()
 
-  if (remaining <= 0) return 'já expirou'
+  if (remaining <= 0) return 'already expired'
 
   const lastValidDay = startOfDay(new Date(expiresAt.getTime() - 1))
   const days = Math.round((lastValidDay - startOfDay(now)) / DAY_MS)
 
-  if (days === 0) return 'expira hoje'
-  if (days === 1) return 'expira amanhã'
+  if (days === 0) return 'expires today'
+  if (days === 1) return 'expires tomorrow'
 
-  return `expira em ${Math.ceil(remaining / HOUR_MS)} h`
+  return `expires in ${Math.ceil(remaining / HOUR_MS)} h`
 }

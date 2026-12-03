@@ -46,7 +46,7 @@ onUnmounted(() => {
 })
 
 function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString('pt-PT')
+  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB')
 }
 
 function onSwitchProfile(event: Event) {
@@ -83,12 +83,12 @@ function shoppingList() {
 function onExport() {
   try {
     const filename = exportAppData()
-    exportMessage.value = `Dados exportados para ${filename}.`
+    exportMessage.value = `Data exported to ${filename}.`
     exportError.value = ''
   } catch (error) {
     exportMessage.value = ''
     exportError.value =
-      error instanceof Error ? error.message : 'Não foi possível exportar os dados.'
+      error instanceof Error ? error.message : 'Could not export the data.'
   }
 }
 
@@ -111,7 +111,7 @@ async function onImport(event: Event) {
   importError.value = ''
 
   if (!isJsonFile(file)) {
-    importError.value = 'Seleciona um ficheiro JSON (.json).'
+    importError.value = 'Select a JSON file (.json).'
     return
   }
 
@@ -122,7 +122,7 @@ async function onImport(event: Event) {
     pendingImport.value = { fileName: file.name, contents }
   } catch (error) {
     importError.value =
-      error instanceof Error ? error.message : 'Não foi possível ler o ficheiro de importação.'
+      error instanceof Error ? error.message : 'Could not read the import file.'
   }
 }
 
@@ -142,10 +142,10 @@ function applyImport(mode: 'merge' | 'overwrite') {
   try {
     if (mode === 'merge') {
       mergeAppData(pending.contents)
-      importMessage.value = `Dados de ${pending.fileName} adicionados aos dados atuais com sucesso.`
+      importMessage.value = `Data from ${pending.fileName} added to the current data successfully.`
     } else {
       importAppData(pending.contents)
-      importMessage.value = `Dados substituídos pelos de ${pending.fileName} com sucesso.`
+      importMessage.value = `Data replaced with the data from ${pending.fileName} successfully.`
     }
 
     profiles.value = findAllProfiles()
@@ -158,7 +158,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
     exportError.value = ''
   } catch (error) {
     importError.value =
-      error instanceof Error ? error.message : 'Não foi possível importar os dados.'
+      error instanceof Error ? error.message : 'Could not import the data.'
   }
 }
 </script>
@@ -168,13 +168,13 @@ function applyImport(mode: 'merge' | 'overwrite') {
     <header>
       <h1>Dashboard</h1>
       <div class="profile-controls">
-        <label for="profile-select" class="profile-label">Perfil:</label>
+        <label for="profile-select" class="profile-label">Profile:</label>
         <select id="profile-select" class="profile-select" :value="profile?.id" @change="onSwitchProfile">
           <option v-for="p in profiles" :key="p.id" :value="p.id">
             {{ p.name }} ({{ DIETS[p.diet] ?? p.diet }})
           </option>
         </select>
-        <button class="secondary btn-profile" @click="settings">Definições</button>
+        <button class="secondary btn-profile" @click="settings">Settings</button>
       </div>
     </header>
 
@@ -182,19 +182,19 @@ function applyImport(mode: 'merge' | 'overwrite') {
       <ExpirationAlert :items="items" :now="now" />
 
       <p class="welcome-text">
-        Bem-vindo, <strong>{{ profile?.name }}</strong>
+        Welcome, <strong>{{ profile?.name }}</strong>
         <span v-if="profile" class="profile-diet-badge">({{ DIETS[profile.diet] ?? profile.diet }})</span>
       </p>
 
       <div class="action-buttons" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-        <button class="add" @click="addProduct">Adicionar produto</button>
-        <button class="add" @click="addCategory">Adicionar categoria</button>
-        <button class="recipe" @click="recipies">Procurar receitas</button>
-        <button class="recipe" @click="bookmarks">Receitas guardadas</button>
-        <button class="shopping" @click="shoppingList">Lista de compras</button>
-        <button class="secondary" @click="onExport">Exportar dados</button>
+        <button class="add" @click="addProduct">Add product</button>
+        <button class="add" @click="addCategory">Add category</button>
+        <button class="recipe" @click="recipies">Search recipes</button>
+        <button class="recipe" @click="bookmarks">Saved recipes</button>
+        <button class="shopping" @click="shoppingList">Shopping list</button>
+        <button class="secondary" @click="onExport">Export data</button>
         <input ref="importInput" class="file-input" type="file" accept="application/json,.json" @change="onImport" />
-        <button class="secondary" @click="chooseImportFile">Importar dados</button>
+        <button class="secondary" @click="chooseImportFile">Import data</button>
       </div>
 
       <p v-if="exportMessage" class="export-message" role="status">{{ exportMessage }}</p>
@@ -202,15 +202,15 @@ function applyImport(mode: 'merge' | 'overwrite') {
       <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
       <p v-if="importError" class="error" role="alert">{{ importError }}</p>
 
-      <h2>Dispensa</h2>
-      <p v-if="items.length === 0">Sem comida na sua dispensa</p>
+      <h2>Pantry</h2>
+      <p v-if="items.length === 0">No food in your pantry</p>
       <table v-else>
         <thead>
           <tr>
-            <th>Nome</th>
-            <th>Categoria</th>
-            <th>Quantidade</th>
-            <th>Validade</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Expiry date</th>
           </tr>
         </thead>
         <tbody>

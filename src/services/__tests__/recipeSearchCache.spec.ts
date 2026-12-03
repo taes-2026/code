@@ -189,7 +189,7 @@ describe('searchRecipes com cache de 24 horas', () => {
   it('não guarda em cache um pedido que falhou', async () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
 
-    await expect(searchRecipes('pasta')).rejects.toThrow('Erro ao obter receitas (500)')
+    await expect(searchRecipes('pasta')).rejects.toThrow('Could not fetch recipes (500)')
 
     await searchRecipes('pasta')
 

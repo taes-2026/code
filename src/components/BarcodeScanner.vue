@@ -11,7 +11,7 @@ const emit = defineEmits<{
 }>()
 
 const viewport = ref<HTMLElement | null>(null)
-const status = ref('A iniciar a câmara...')
+const status = ref('Starting the camera...')
 
 let disposed = false
 let locked = false
@@ -41,7 +41,7 @@ function onProcessed(result: QuaggaJSResultObject) {
   if (pendingCount < 2) return
 
   locked = true
-  status.value = 'Código detetado.'
+  status.value = 'Barcode detected.'
   void stopCamera()
   emit('detected', code)
 }
@@ -50,7 +50,7 @@ async function startCamera() {
   if (!viewport.value) return
 
   if (!navigator.mediaDevices?.getUserMedia) {
-    failCamera('Este dispositivo ou navegador não suporta acesso à câmara.')
+    failCamera('This device or browser does not support camera access.')
 
     return
   }
@@ -66,7 +66,7 @@ async function startCamera() {
 
     Quagga.onProcessed(onProcessed)
     Quagga.start()
-    status.value = 'Aponta a câmara para o código de barras.'
+    status.value = 'Point the camera at the barcode.'
   } catch (error) {
     void stopCamera()
     failCamera(describeCameraError(error))
@@ -98,14 +98,14 @@ function describeCameraError(error: unknown): string {
   switch ((error as { name?: string } | null)?.name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return 'A permissão para usar a câmara foi negada.'
+      return 'Camera permission was denied.'
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return 'Não foi encontrada nenhuma câmara neste dispositivo.'
+      return 'No camera was found on this device.'
     case 'NotReadableError':
-      return 'A câmara está a ser usada por outra aplicação.'
+      return 'The camera is being used by another app.'
     default:
-      return 'Não foi possível iniciar a câmara.'
+      return 'Could not start the camera.'
   }
 }
 
@@ -141,12 +141,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="scanner" aria-label="Leitor de códigos de barras">
+  <section class="scanner" aria-label="Barcode scanner">
     <div ref="viewport" class="viewport"></div>
 
     <p class="status" role="status">{{ status }}</p>
 
-    <button type="button" class="secondary cancel" @click="emit('cancel')">Cancelar leitura</button>
+    <button type="button" class="secondary cancel" @click="emit('cancel')">Cancel scanning</button>
   </section>
 </template>
 

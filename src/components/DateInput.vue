@@ -55,7 +55,7 @@ function onInput(event: Event) {
     @keydown="onKeydown"
     @blur="typed = ''"
   />
-  <small v-if="typed" class="typed" aria-live="polite">A escrever: {{ typed }}</small>
+  <small v-if="typed" class="typed" aria-live="polite">Writing: {{ typed }}</small>
 </template>
 
 <style scoped>

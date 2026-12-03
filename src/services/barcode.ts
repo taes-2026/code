@@ -23,7 +23,7 @@ export async function decodeBarcodeFromImage(file: Blob): Promise<string | null>
       decoder: { readers: BARCODE_READERS as never },
     }),
     DECODE_TIMEOUT_MS,
-    'Não foi possível analisar a imagem a tempo.',
+    'Could not analyse the image in time.',
   )
 
   const code = result?.codeResult?.code
@@ -37,10 +37,10 @@ function readAsDataUrl(file: Blob): Promise<string> {
 
     reader.onload = () => {
       if (typeof reader.result === 'string') resolve(reader.result)
-      else reject(new Error('Não foi possível ler o ficheiro de imagem.'))
+      else reject(new Error('Could not read the image file.'))
     }
     reader.onerror = () =>
-      reject(reader.error ?? new Error('Não foi possível ler o ficheiro de imagem.'))
+      reject(reader.error ?? new Error('Could not read the image file.'))
     reader.readAsDataURL(file)
   })
 }
