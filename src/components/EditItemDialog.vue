@@ -24,20 +24,20 @@ const validationError = ref('')
 let previousOverflow = ''
 
 function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString('pt-PT')
+  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB')
 }
 
 function submit() {
   validationError.value = ''
 
   if (!form.name.trim()) {
-    validationError.value = 'Indica o nome do produto.'
+    validationError.value = 'Enter the product name.'
 
     return
   }
 
   if (!Number.isFinite(form.quantity) || form.quantity <= 0) {
-    validationError.value = 'A quantidade deve ser maior do que zero.'
+    validationError.value = 'The quantity must be greater than zero.'
 
     return
   }
@@ -66,10 +66,10 @@ onBeforeUnmount(() => {
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
       <header class="header">
         <div>
-          <h2 id="edit-item-title">Editar item</h2>
+          <h2 id="edit-item-title">Edit item</h2>
           <p class="subtitle">{{ item.name }}</p>
         </div>
-        <button type="button" class="close-btn" aria-label="Fechar" @click="emit('cancel')">
+        <button type="button" class="close-btn" aria-label="Close" @click="emit('cancel')">
           ×
         </button>
       </header>
@@ -77,11 +77,11 @@ onBeforeUnmount(() => {
       <form @submit.prevent="submit">
         <div class="body">
           <p class="intro">
-            Corrige o nome, a categoria ou o tamanho do produto. A validade não é alterada.
+            Fix the product name, category or standard size. The expiry date is not changed.
           </p>
 
           <label>
-            Nome do produto
+            Product name
             <input
               v-model.trim="form.name"
               type="text"
@@ -92,26 +92,26 @@ onBeforeUnmount(() => {
           </label>
 
           <label>
-            Categoria
+            Category
             <select v-model="form.category" required>
               <option v-for="(label, id) in categories" :key="id" :value="id">{{ label }}</option>
             </select>
           </label>
 
           <label>
-            Quantidade
+            Quantity
             <input v-model.number="form.quantity" type="number" min="0.01" step="0.01" required />
           </label>
 
           <label>
-            Unidade
+            Unit
             <select v-model="form.unit" required>
               <option v-for="(label, id) in UNITS" :key="id" :value="id">{{ label }}</option>
             </select>
           </label>
 
-          <p v-if="item.barcode" class="meta">Código de barras: {{ item.barcode }}</p>
-          <p class="meta">Validade: {{ formatDate(item.expirationDate) }}</p>
+          <p v-if="item.barcode" class="meta">Barcode: {{ item.barcode }}</p>
+          <p class="meta">Expiry date: {{ formatDate(item.expirationDate) }}</p>
 
           <p v-if="validationError || error" class="error" role="alert">
             {{ validationError || error }}
@@ -119,8 +119,8 @@ onBeforeUnmount(() => {
         </div>
 
         <footer class="footer">
-          <button type="button" class="btn-secondary" @click="emit('cancel')">Cancelar</button>
-          <button type="submit" class="btn-primary">Guardar alterações</button>
+          <button type="button" class="btn-secondary" @click="emit('cancel')">Cancel</button>
+          <button type="submit" class="btn-primary">Save changes</button>
         </footer>
       </form>
     </div>

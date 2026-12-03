@@ -18,13 +18,13 @@ const handleSave = () => {
 <template>
   <main class="page-container">
     <header class="page-header">
-      <h2>Introduzir categoria</h2>
-      <router-link to="/" class="back-link">Voltar</router-link>
+      <h2>Enter category</h2>
+      <router-link to="/" class="back-link">Back</router-link>
     </header>
 
     <form @submit.prevent="handleSave" class="entry-form">
       <div class="form-group">
-        <label for="category-name">Nome da categoria</label>
+        <label for="category-name">Category name</label>
         <input 
           id="category-name" 
           type="text" 
@@ -34,16 +34,16 @@ const handleSave = () => {
       </div>
 
       <button type="submit" class="btn-submit">
-        Guardar categoria
+        Save category
       </button>
     </form>
 
     <div class="categories-list">
-      <h2>Categorias Existentes</h2>
+      <h2>Existing categories</h2>
       <table>
         <thead>
           <tr>
-            <th>Nome</th>
+            <th>Name</th>
           </tr>
         </thead>
         <tbody>

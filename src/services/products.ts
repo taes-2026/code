@@ -277,7 +277,7 @@ export async function lookupProduct(
 
   if (!response.ok) {
     throw new ProductLookupError(
-      `Não foi possível consultar a base de dados de produtos (${response.status}).`,
+      `Could not query the product database (${response.status}).`,
     )
   }
 

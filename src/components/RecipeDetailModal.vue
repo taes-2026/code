@@ -66,9 +66,9 @@ function addMissingToShoppingList() {
     )
 
     if (result.added.length > 0) {
-        shoppingMessage.value = `${result.added.length} ingrediente(s) adicionado(s) à lista de compras.`
+        shoppingMessage.value = `${result.added.length} ingredient(s) added to the shopping list.`
     } else {
-        shoppingMessage.value = 'Os ingredientes em falta já estão na lista de compras.'
+        shoppingMessage.value = 'The missing ingredients are already on the shopping list.'
     }
 
     clearTimeout(feedbackTimer)
@@ -106,7 +106,7 @@ function closeCookMode() {
 }
 
 function formatPreparedDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('pt-PT', {
+    return new Date(iso).toLocaleDateString('en-GB', {
         day: '2-digit',
         month: 'long',
         year: 'numeric',
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
 
                 <div class="content">
                     <p v-if="isOffline" class="offline-note" role="status">
-                        Sem ligação à internet. A mostrar a versão guardada desta receita.
+                        No internet connection. Showing the saved version of this recipe.
                     </p>
 
                     <div class="title-row">
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
                         <div class="title-actions">
                             <button v-if="saved" type="button" class="collections-btn"
                                 @click="showCollections = true">
-                                Coleções
+                                Collections
                             </button>
                             <BookmarkButton v-if="reference" :recipe="reference"
                                 @longpress="showCollections = true" />
@@ -211,24 +211,24 @@ onBeforeUnmount(() => {
                         </div>
                         <div class="preparation-info">
                             <strong v-if="preparationStats.count > 0">
-                                Preparada {{ preparationStats.count }}
-                                {{ preparationStats.count === 1 ? 'vez' : 'vezes' }}
+                                Prepared {{ preparationStats.count }}
+                                {{ preparationStats.count === 1 ? 'time' : 'times' }}
                             </strong>
-                            <strong v-else>Ainda não preparada</strong>
+                            <strong v-else>Not prepared yet</strong>
                             <span v-if="preparationStats.lastPreparedAt">
-                                Última preparação: {{ formatPreparedDate(preparationStats.lastPreparedAt) }}
+                                Last prepared: {{ formatPreparedDate(preparationStats.lastPreparedAt) }}
                             </span>
-                            <span v-else>Conclui o modo cozinha para registares a primeira preparação.</span>
+                            <span v-else>Finish cook mode to record your first preparation.</span>
                         </div>
                     </div>
 
                     <div class="detail-actions">
                         <button v-if="steps.length || plainInstructions" type="button" class="cook-mode-btn"
                             @click="showCookMode = true">
-                            Começar a cozinhar
+                            Start cooking
                         </button>
                         <button type="button" class="summary-btn" @click="showMealSummary = true">
-                            Resumo da refeição
+                            Meal summary
                         </button>
                         <button
                             v-if="overlapData && overlapData.missingCount > 0"
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
                         <div v-if="shoppingMessage" class="shopping-feedback" role="status">
                             <span>{{ shoppingMessage }}</span>
                             <router-link to="/shopping-list" class="feedback-link" @click="emit('close')">
-                                Ver lista de compras
+                                View shopping list
                             </router-link>
                         </div>
                     </div>
@@ -252,11 +252,11 @@ onBeforeUnmount(() => {
                                 {{ overlapData.overlapPercentage }}%
                             </span>
                             <div class="overlap-text">
-                                <strong>Correspondência da despensa</strong>
-                                <span>{{ overlapData.inStockCount }} de {{ overlapData.totalIngredients }} ingredientes em stock</span>
+                                <strong>Pantry match</strong>
+                                <span>{{ overlapData.inStockCount }} of {{ overlapData.totalIngredients }} ingredients in stock</span>
                             </div>
                             <span v-if="overlapData.usesExpiring" class="expiring-pill">
-                                Utiliza {{ overlapData.expiringIngredients.length }} ingrediente{{ overlapData.expiringIngredients.length > 1 ? 's' : '' }} a expirar
+                                Uses {{ overlapData.expiringIngredients.length }} expiring ingredient{{ overlapData.expiringIngredients.length > 1 ? 's' : '' }}
                             </span>
                         </div>
                     </div>
@@ -295,31 +295,31 @@ onBeforeUnmount(() => {
 
                     <section v-if="overlapData && overlapData.ingredients.length">
                         <div class="ingredients-header">
-                            <h3>Ingredientes</h3>
+                            <h3>Ingredients</h3>
                             <div class="stock-summary-pills">
-                                <span class="pill pill-stock">{{ overlapData.inStockCount }} em stock</span>
-                                <span v-if="overlapData.missingCount" class="pill pill-missing">{{ overlapData.missingCount }} em falta</span>
+                                <span class="pill pill-stock">{{ overlapData.inStockCount }} in stock</span>
+                                <span v-if="overlapData.missingCount" class="pill pill-missing">{{ overlapData.missingCount }} missing</span>
                             </div>
                         </div>
                         <ul class="ingredients-list">
                             <li v-for="(ing, i) in overlapData.ingredients" :key="`${ing.name}-${i}`"
                                 :class="['ing-row', { 'is-stock': ing.inStock, 'is-missing': !ing.inStock, 'is-expiring': ing.isExpiring }]">
                                 <span class="ing-badge" :class="ing.isExpiring ? 'badge-expiring' : ing.inStock ? 'badge-stock' : 'badge-missing'">
-                                    <template v-if="ing.isExpiring">A expirar</template>
-                                    <template v-else-if="ing.inStock">Em stock</template>
-                                    <template v-else>Em falta</template>
+                                    <template v-if="ing.isExpiring">Expiring</template>
+                                    <template v-else-if="ing.inStock">In stock</template>
+                                    <template v-else>Missing</template>
                                 </span>
                                 <span class="ing-name">
                                     {{ ing.original || ing.name }}
                                     <small v-if="ing.matchedPantryItem" class="matched-hint">
-                                        (Na despensa: {{ ing.matchedPantryItem.name }})
+                                        (In pantry: {{ ing.matchedPantryItem.name }})
                                     </small>
                                 </span>
                             </li>
                         </ul>
                     </section>
                     <section v-else-if="recipe.extendedIngredients.length">
-                        <h3>Ingredientes</h3>
+                        <h3>Ingredients</h3>
                         <ul class="ingredients">
                             <li v-for="(ing, i) in recipe.extendedIngredients" :key="`${ing.id}-${i}`">
                                 {{ ing.original }}
@@ -346,7 +346,7 @@ onBeforeUnmount(() => {
     <CookModeModal v-if="showCookMode && recipe" :recipe="recipe" @close="closeCookMode" />
 
     <div v-if="showMealSummary && recipe" class="overlay summary-overlay" @click.self="showMealSummary = false">
-        <div class="modal summary-modal" role="dialog" aria-modal="true" aria-label="Resumo da refeição">
+        <div class="modal summary-modal" role="dialog" aria-modal="true" aria-label="Meal summary">
             <button class="close-btn" aria-label="Close" @click="showMealSummary = false">×</button>
             <div class="content">
                 <MealSummary :recipe="recipe" />

@@ -56,7 +56,7 @@ function openPicker(bookmark: RecipeBookmark) {
 }
 
 function removeCollection(id: string, name: string) {
-  if (!window.confirm(`Eliminar a coleção "${name}"? As receitas continuam nos guardados.`)) return
+  if (!window.confirm(`Delete the collection "${name}"? The recipes stay in saved recipes.`)) return
 
   deleteCollection(id)
 }
@@ -65,31 +65,31 @@ function removeCollection(id: string, name: string) {
 <template>
   <main class="page-container">
     <header class="page-header">
-      <h2>Receitas guardadas</h2>
+      <h2>Saved recipes</h2>
       <div style="display: flex; gap: 12px; align-items: center;">
-        <router-link to="/shopping-list" class="back-link">Lista de compras</router-link>
-        <router-link to="/dashboard" class="back-link">Voltar</router-link>
+        <router-link to="/shopping-list" class="back-link">Shopping list</router-link>
+        <router-link to="/dashboard" class="back-link">Back</router-link>
       </div>
     </header>
 
     <div class="toolbar">
       <p class="summary">
         {{ state.bookmarks.length }}
-        {{ state.bookmarks.length === 1 ? 'receita guardada' : 'receitas guardadas' }}
+        {{ state.bookmarks.length === 1 ? 'saved recipe' : 'saved recipes' }}
       </p>
       <button type="button" class="btn-secondary" @click="showCollections = true">
-        Gerir coleções
+        Manage collections
       </button>
     </div>
 
-    <nav v-if="state.collections.length" class="filters" aria-label="Filtrar por coleção">
+    <nav v-if="state.collections.length" class="filters" aria-label="Filter by collection">
       <button
         type="button"
         class="chip"
         :class="{ active: selectedCollectionId === null }"
         @click="selectedCollectionId = null"
       >
-        Todas ({{ state.bookmarks.length }})
+        All ({{ state.bookmarks.length }})
       </button>
       <span v-for="collection in state.collections" :key="collection.id" class="chip-group">
         <button
@@ -104,7 +104,7 @@ function removeCollection(id: string, name: string) {
         <button
           type="button"
           class="chip-delete"
-          :aria-label="`Eliminar coleção ${collection.name}`"
+          :aria-label="`Delete collection ${collection.name}`"
           @click="removeCollection(collection.id, collection.name)"
         >
           ×
@@ -113,9 +113,9 @@ function removeCollection(id: string, name: string) {
     </nav>
 
     <p v-if="state.bookmarks.length === 0" class="status">
-      Ainda não guardaste receitas. Abre uma receita e toca no marcador para a guardares aqui.
+      You haven't saved any recipes yet. Open a recipe and tap the bookmark to save it here.
     </p>
-    <p v-else-if="visibleBookmarks.length === 0" class="status">Nenhuma receita nesta coleção.</p>
+    <p v-else-if="visibleBookmarks.length === 0" class="status">No recipes in this collection.</p>
 
     <div v-else class="recipe-grid">
       <article
@@ -140,8 +140,8 @@ function removeCollection(id: string, name: string) {
           <h3>{{ bookmark.title }}</h3>
 
           <p v-if="countFor(bookmark.id) > 0" class="prep-badge">
-            Preparada {{ countFor(bookmark.id) }}
-            {{ countFor(bookmark.id) === 1 ? 'vez' : 'vezes' }}
+            Prepared {{ countFor(bookmark.id) }}
+            {{ countFor(bookmark.id) === 1 ? 'time' : 'times' }}
           </p>
 
           <div v-if="collectionNames(bookmark).length" class="badges">
@@ -156,7 +156,7 @@ function removeCollection(id: string, name: string) {
             @click.stop="openPicker(bookmark)"
             @keydown.stop
           >
-            {{ collectionNames(bookmark).length ? 'Editar coleções' : 'Adicionar a coleção' }}
+            {{ collectionNames(bookmark).length ? 'Edit collections' : 'Add to collection' }}
           </button>
         </div>
       </article>

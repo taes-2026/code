@@ -31,8 +31,8 @@ export function useExpirationAlerts(items: Ref<InventoryItem[]>) {
     const names = newItems.map((item) => item.name)
     const body =
       newItems.length === 1
-        ? `${names[0]} está prestes a expirar.`
-        : `${newItems.length} produtos estão prestes a expirar: ${names.join(', ')}.`
+        ? `${names[0]} is about to expire.`
+        : `${newItems.length} products are about to expire: ${names.join(', ')}.`
 
     try {
       new Notification('SmartPantry', {

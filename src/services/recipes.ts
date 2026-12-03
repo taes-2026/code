@@ -54,7 +54,7 @@ export async function searchRecipes(
   options: { prioritize?: string[] } = {},
 ): Promise<RecipeSummary[]> {
   const apiKey = import.meta.env.VITE_SPOONACULAR_API_KEY
-  if (!apiKey) throw new Error('Falta a variável VITE_SPOONACULAR_API_KEY no ficheiro .env')
+  if (!apiKey) throw new Error('Missing VITE_SPOONACULAR_API_KEY in the .env file')
 
   const hasQuery = query.trim().length > 0
 
@@ -90,11 +90,11 @@ export async function searchRecipes(
         headers: { 'x-api-key': apiKey },
       })
 
-      if (!response.ok) throw new Error(`Erro ao obter receitas (${response.status})`)
+      if (!response.ok) throw new Error(`Could not fetch recipes (${response.status})`)
 
       const data: ComplexSearchResponse = await response.json()
 
-      if (!Array.isArray(data.results)) throw new Error('Resposta inesperada ao obter receitas.')
+      if (!Array.isArray(data.results)) throw new Error('Unexpected response while fetching recipes.')
 
       results = data.results
     } catch (error) {
@@ -102,7 +102,7 @@ export async function searchRecipes(
         (typeof navigator !== 'undefined' && !navigator.onLine) ||
         error instanceof TypeError
       ) {
-        throw new Error('Sem ligação à internet. Não é possível procurar novas receitas offline.')
+        throw new Error('No internet connection. You cannot search for new recipes offline.')
       }
       throw error
     }
@@ -256,7 +256,7 @@ export async function getRecipeInformation(id: number): Promise<RecipeDetails> {
 
   if (!apiKey) {
     if (cached) return cached
-    throw new Error('Falta a variável VITE_SPOONACULAR_API_KEY no ficheiro .env')
+    throw new Error('Missing VITE_SPOONACULAR_API_KEY in the .env file')
   }
 
   const params = new URLSearchParams({ includeNutrition: 'true' })
@@ -268,7 +268,7 @@ export async function getRecipeInformation(id: number): Promise<RecipeDetails> {
 
     if (!response.ok) {
       if (cached) return cached
-      throw new Error(`Erro ao obter detalhes da receita (${response.status})`)
+      throw new Error(`Could not get recipe details (${response.status})`)
     }
 
     const recipe: RecipeDetails = await response.json()
@@ -282,7 +282,7 @@ export async function getRecipeInformation(id: number): Promise<RecipeDetails> {
       (typeof navigator !== 'undefined' && !navigator.onLine) ||
       error instanceof TypeError
     ) {
-      throw new Error('Sem ligação à internet e sem versão guardada desta receita.')
+      throw new Error('No internet connection and no saved version of this recipe.')
     }
     throw error
   }

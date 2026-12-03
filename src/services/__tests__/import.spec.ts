@@ -149,21 +149,21 @@ describe('parseAppDataExport', () => {
 
   it('rejeita JSON inválido', () => {
     expect(() => parseAppDataExport('{ nope')).toThrow(ImportError)
-    expect(() => parseAppDataExport('{ nope')).toThrow('O ficheiro não contém JSON válido.')
+    expect(() => parseAppDataExport('{ nope')).toThrow('The file does not contain valid JSON.')
   })
 
   it('rejeita ficheiros de outras aplicações', () => {
     const contents = JSON.stringify({ ...JSON.parse(validJson()), app: 'outra-app' })
 
     expect(() => parseAppDataExport(contents)).toThrow(
-      'O ficheiro não é uma exportação do SmartPantry.',
+      'The file is not a SmartPantry export.',
     )
   })
 
   it('rejeita versões não suportadas', () => {
     const contents = JSON.stringify({ ...JSON.parse(validJson()), version: 99 })
 
-    expect(() => parseAppDataExport(contents)).toThrow('Versão de exportação não suportada: 99.')
+    expect(() => parseAppDataExport(contents)).toThrow('Unsupported export version: 99.')
   })
 
   it('rejeita dados incompletos ou inválidos', () => {
@@ -178,13 +178,13 @@ describe('parseAppDataExport', () => {
     notAnObject.data = []
 
     expect(() => parseAppDataExport(JSON.stringify(incomplete))).toThrow(
-      'Os dados do ficheiro são inválidos: "data.items" está em falta.',
+      'The file data is invalid: "data.items" is missing.',
     )
     expect(() => parseAppDataExport(JSON.stringify(invalid))).toThrow(
-      'Os dados do ficheiro são inválidos: "data.items[0].id" deve ser uma string.',
+      'The file data is invalid: "data.items[0].id" must be a string.',
     )
     expect(() => parseAppDataExport(JSON.stringify(notAnObject))).toThrow(
-      'Os dados do ficheiro são inválidos: "data" deve ser um objeto.',
+      'The file data is invalid: "data" must be an object.',
     )
   })
 
@@ -213,13 +213,13 @@ describe('parseAppDataExport', () => {
     )[0]!.diet = 'carnivore'
 
     expect(() => parseAppDataExport(JSON.stringify(invalidCategories))).toThrow(
-      'Os dados do ficheiro são inválidos: "data.categories.fruits" deve ser uma string.',
+      'The file data is invalid: "data.categories.fruits" must be a string.',
     )
     expect(() => parseAppDataExport(JSON.stringify(invalidProfile))).toThrow(
-      'Os dados do ficheiro são inválidos: "data.profiles[0].id" deve ser uma string.',
+      'The file data is invalid: "data.profiles[0].id" must be a string.',
     )
     expect(() => parseAppDataExport(JSON.stringify(invalidDiet))).toThrow(
-      'Os dados do ficheiro são inválidos: "data.profiles[0].diet" deve ser uma das dietas: omnivore, vegetarian, vegan, pescetarian.',
+      'The file data is invalid: "data.profiles[0].diet" must be one of the diets: omnivore, vegetarian, vegan, pescetarian.',
     )
   })
 
@@ -236,10 +236,10 @@ describe('parseAppDataExport', () => {
     const invalidExportDate = { ...JSON.parse(validJson()), exportedAt: 'não é uma data' }
 
     expect(() => parseAppDataExport(JSON.stringify(invalidItemDate))).toThrow(
-      'Os dados do ficheiro são inválidos: "data.items[0].expirationDate" deve ser uma data válida.',
+      'The file data is invalid: "data.items[0].expirationDate" must be a valid date.',
     )
     expect(() => parseAppDataExport(JSON.stringify(invalidExportDate))).toThrow(
-      'O ficheiro não contém uma data de exportação válida.',
+      'The file does not contain a valid export date.',
     )
   })
 })

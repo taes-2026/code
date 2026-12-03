@@ -63,7 +63,7 @@ function confirmPantryMove(form: ItemForm) {
     refresh()
     pendingPantryItem.value = null
 
-    pantryMessage.value = `${form.name} foi adicionado à despensa com sucesso.`
+    pantryMessage.value = `${form.name} was added to the pantry successfully.`
     clearTimeout(messageTimeout)
     messageTimeout = setTimeout(() => {
       pantryMessage.value = ''
@@ -72,7 +72,7 @@ function confirmPantryMove(form: ItemForm) {
     moveError.value =
       error instanceof Error
         ? error.message
-        : 'Não foi possível mover o item para a despensa. Tenta novamente.'
+        : 'Could not move the item to the pantry. Try again.'
   }
 }
 
@@ -84,10 +84,10 @@ function goBack() {
 <template>
   <main class="page-container">
     <header class="page-header">
-      <h2>Lista de compras</h2>
+      <h2>Shopping list</h2>
       <div class="header-links">
-        <router-link to="/recipes" class="back-link">Receitas</router-link>
-        <button type="button" class="back-link btn-link" @click="goBack">Voltar</button>
+        <router-link to="/recipes" class="back-link">Recipes</router-link>
+        <button type="button" class="back-link btn-link" @click="goBack">Back</button>
       </div>
     </header>
 
@@ -96,29 +96,29 @@ function goBack() {
     </div>
 
     <form class="add-form" @submit.prevent="onAddItem">
-      <input v-model="newItemName" type="text" placeholder="Adicionar item à lista" class="input-name" required />
-      <input v-model.number="newItemAmount" type="number" min="1" placeholder="Qtd" class="input-amount" />
+      <input v-model="newItemName" type="text" placeholder="Add item to the list" class="input-name" required />
+      <input v-model.number="newItemAmount" type="number" min="1" placeholder="Qty" class="input-amount" />
       <button type="submit" class="btn-submit" :disabled="!newItemName.trim()">
-        Adicionar
+        Add
       </button>
     </form>
 
     <div v-if="state.items.length > 0" class="toolbar">
       <span class="items-count">
-        {{ uncompletedItems.length }} por comprar de {{ state.items.length }} no total
+        {{ uncompletedItems.length }} of {{ state.items.length }} left to buy
       </span>
       <div class="toolbar-actions">
         <button v-if="completedItems.length > 0" type="button" class="btn-secondary" @click="clearChecked">
-          Limpar comprados
+          Clear bought items
         </button>
         <button type="button" class="btn-danger" @click="clearAll">
-          Limpar tudo
+          Clear all
         </button>
       </div>
     </div>
 
     <p v-if="state.items.length === 0" class="empty-text">
-      A sua lista de compras está vazia. Adicione itens acima ou use o botão nas receitas com ingredientes em falta.
+      Your shopping list is empty. Add items above or use the button on recipes with missing ingredients.
     </p>
 
     <ul v-else class="shopping-list">
@@ -140,17 +140,17 @@ function goBack() {
           </p>
 
           <span v-if="item.recipeTitle" class="item-recipe-badge">
-            Receita: {{ item.recipeTitle }}
+            Recipe: {{ item.recipeTitle }}
           </span>
         </div>
 
         <div class="item-actions">
-          <button v-if="item.checked" type="button" class="btn-pantry" title="Mover item para a despensa"
+          <button v-if="item.checked" type="button" class="btn-pantry" title="Move item to the pantry"
             @click="openPantryDialog(item)">
-            Mover para despensa
+            Move to pantry
           </button>
-          <button type="button" class="btn-delete" aria-label="Remover item" @click="remove(item.id)">
-            Remover
+          <button type="button" class="btn-delete" aria-label="Remove item" @click="remove(item.id)">
+            Remove
           </button>
         </div>
       </li>

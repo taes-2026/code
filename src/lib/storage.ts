@@ -57,21 +57,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function expectString(value: unknown, path: string): StorageDataValidationError | null {
-  return typeof value === 'string' ? null : invalid(path, 'deve ser uma string')
+  return typeof value === 'string' ? null : invalid(path, 'must be a string')
 }
 
 function expectNumber(value: unknown, path: string): StorageDataValidationError | null {
-  return typeof value === 'number' ? null : invalid(path, 'deve ser um número')
+  return typeof value === 'number' ? null : invalid(path, 'must be a number')
 }
 
 function expectBoolean(value: unknown, path: string): StorageDataValidationError | null {
-  return typeof value === 'boolean' ? null : invalid(path, 'deve ser um booleano')
+  return typeof value === 'boolean' ? null : invalid(path, 'must be a boolean')
 }
 
 function expectDate(value: unknown, path: string): StorageDataValidationError | null {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value))
     ? null
-    : invalid(path, 'deve ser uma data válida')
+    : invalid(path, 'must be a valid date')
 }
 
 function expectOptionalString(value: unknown, path: string): StorageDataValidationError | null {
@@ -83,7 +83,7 @@ function expectOptionalNumber(value: unknown, path: string): StorageDataValidati
 }
 
 function expectStringArray(value: unknown, path: string): StorageDataValidationError | null {
-  if (!Array.isArray(value)) return invalid(path, 'deve ser uma lista')
+  if (!Array.isArray(value)) return invalid(path, 'must be a list')
 
   for (let index = 0; index < value.length; index++) {
     const error = expectString(value[index], `${path}[${index}]`)
@@ -98,7 +98,7 @@ function expectArray(
   path: string,
   validateItem: (item: unknown, path: string) => StorageDataValidationError | null,
 ): StorageDataValidationError | null {
-  if (!Array.isArray(value)) return invalid(path, 'deve ser uma lista')
+  if (!Array.isArray(value)) return invalid(path, 'must be a list')
 
   for (let index = 0; index < value.length; index++) {
     const error = validateItem(value[index], `${path}[${index}]`)
@@ -113,11 +113,11 @@ const DIET_NAMES = Object.keys(DIETS).join(', ')
 function expectDiet(value: unknown, path: string): StorageDataValidationError | null {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(DIETS, value)
     ? null
-    : invalid(path, `deve ser uma das dietas: ${DIET_NAMES}`)
+    : invalid(path, `must be one of the diets: ${DIET_NAMES}`)
 }
 
 function validateInventoryItem(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return (
     expectString(value.id, `${path}.id`) ??
@@ -133,7 +133,7 @@ function validateInventoryItem(value: unknown, path: string): StorageDataValidat
 }
 
 function validateProfile(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return (
     expectString(value.id, `${path}.id`) ??
@@ -162,7 +162,7 @@ function isStoredProfile(value: unknown): value is Profile {
 }
 
 function validateRecipeBookmark(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return (
     expectNumber(value.id, `${path}.id`) ??
@@ -174,7 +174,7 @@ function validateRecipeBookmark(value: unknown, path: string): StorageDataValida
 }
 
 function validateRecipeCollection(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return (
     expectString(value.id, `${path}.id`) ??
@@ -184,13 +184,13 @@ function validateRecipeCollection(value: unknown, path: string): StorageDataVali
 }
 
 function validateCachedRecipe(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return expectNumber(value.id, `${path}.id`) ?? expectString(value.title, `${path}.title`)
 }
 
 function validateShoppingListItem(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return (
     expectString(value.id, `${path}.id`) ??
@@ -209,7 +209,7 @@ function validateRecipePreparation(
   value: unknown,
   path: string,
 ): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   return (
     expectString(value.id, `${path}.id`) ??
@@ -221,7 +221,7 @@ function validateRecipePreparation(
 }
 
 function validateCategories(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   for (const [key, label] of Object.entries(value)) {
     const error = expectString(label, `${path}.${key}`)
@@ -232,7 +232,7 @@ function validateCategories(value: unknown, path: string): StorageDataValidation
 }
 
 function validateCachedRecipes(value: unknown, path: string): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid(path, 'deve ser um objeto')
+  if (!isRecord(value)) return invalid(path, 'must be an object')
 
   for (const [key, recipe] of Object.entries(value)) {
     const error = validateCachedRecipe(recipe, `${path}.${key}`)
@@ -258,7 +258,7 @@ const entries: { [K in StorageKey]: Entry<StorageData[K]> } = {
     (value, path) =>
       value === null || typeof value === 'string'
         ? null
-        : invalid(path, 'deve ser uma string ou null'),
+        : invalid(path, 'must be a string or null'),
   ),
   items: entry<InventoryItem[]>(
     () => [],
@@ -287,11 +287,11 @@ const entries: { [K in StorageKey]: Entry<StorageData[K]> } = {
 export const STORAGE_KEYS = Object.keys(entries) as StorageKey[]
 
 export function validateStorageData(value: unknown): StorageDataValidationError | null {
-  if (!isRecord(value)) return invalid('data', 'deve ser um objeto')
+  if (!isRecord(value)) return invalid('data', 'must be an object')
 
   for (const key of STORAGE_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(value, key)) {
-      return invalid(key, 'está em falta')
+      return invalid(key, 'is missing')
     }
 
     const error = entries[key].validate(value[key], key)
@@ -336,7 +336,7 @@ function store(): Storage | null {
 function requireStore(): Storage {
   const storage = store()
 
-  if (!storage) throw new StorageError('O armazenamento local não está disponível.')
+  if (!storage) throw new StorageError('Local storage is not available.')
 
   return storage
 }
@@ -390,7 +390,7 @@ export function save<K extends StorageKey>(key: K, value: StorageData[K]): void 
   try {
     storage.setItem(fullKey(key), JSON.stringify(value))
   } catch (error) {
-    throw new StorageError(`Não foi possível guardar "${key}".`, { cause: error })
+    throw new StorageError(`Could not save "${key}".`, { cause: error })
   }
 }
 

@@ -88,7 +88,7 @@ export function switchProfile(profileId: string): Profile {
   const target = profiles.find((p) => p.id === profileId)
 
   if (!target) {
-    throw new Error(`Perfil com o ID "${profileId}" não encontrado.`)
+    throw new Error(`Profile with ID "${profileId}" not found.`)
   }
 
   saveStored('activeProfileId', target.id)
@@ -124,7 +124,7 @@ export function create(form: ProfileForm, setAsActive = true): Profile {
 
 export class ProfileNotFoundError extends Error {
   constructor(profileId: string) {
-    super(`Perfil com o ID "${profileId}" não encontrado.`)
+    super(`Profile with ID "${profileId}" not found.`)
     this.name = 'ProfileNotFoundError'
   }
 }

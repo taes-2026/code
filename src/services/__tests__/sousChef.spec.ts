@@ -133,6 +133,6 @@ describe('generateRecipe', () => {
     vi.mocked(findAll).mockReturnValue([makeItem()])
     vi.mocked(getActiveProfile).mockReturnValue(makeProfile())
 
-    await expect(generateRecipe([makeItem()], 2)).rejects.toThrow('Demasiados pedidos seguidos')
+    await expect(generateRecipe([makeItem()], 2)).rejects.toThrow('Too many requests in a row')
   })
 })

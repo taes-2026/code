@@ -31,19 +31,19 @@ export function parseAppDataExport(contents: string): AppDataExport {
   try {
     value = JSON.parse(contents)
   } catch (error) {
-    throw new ImportError('O ficheiro não contém JSON válido.', { cause: error })
+    throw new ImportError('The file does not contain valid JSON.', { cause: error })
   }
 
   if (!isRecord(value) || value.app !== APP_IDENTIFIER) {
-    throw new ImportError('O ficheiro não é uma exportação do SmartPantry.')
+    throw new ImportError('The file is not a SmartPantry export.')
   }
 
   if (value.version !== EXPORT_VERSION) {
-    throw new ImportError(`Versão de exportação não suportada: ${String(value.version)}.`)
+    throw new ImportError(`Unsupported export version: ${String(value.version)}.`)
   }
 
   if (typeof value.exportedAt !== 'string' || Number.isNaN(Date.parse(value.exportedAt))) {
-    throw new ImportError('O ficheiro não contém uma data de exportação válida.')
+    throw new ImportError('The file does not contain a valid export date.')
   }
 
   const validationError = validateStorageData(value.data)
@@ -52,7 +52,7 @@ export function parseAppDataExport(contents: string): AppDataExport {
     const path = validationError.path === 'data' ? 'data' : `data.${validationError.path}`
 
     throw new ImportError(
-      `Os dados do ficheiro são inválidos: "${path}" ${validationError.message}.`,
+      `The file data is invalid: "${path}" ${validationError.message}.`,
     )
   }
 
@@ -91,7 +91,7 @@ export function importAppData(contents: string): AppDataExport {
       // Não é possível recuperar o estado anterior; mantém-se o erro original.
     }
 
-    throw new ImportError('Não foi possível guardar os dados importados.', { cause: error })
+    throw new ImportError('Could not save the imported data.', { cause: error })
   }
 
   return exportData
@@ -323,7 +323,7 @@ export function mergeAppData(contents: string): AppDataExport {
       // Não é possível recuperar o estado anterior; mantém-se o erro original.
     }
 
-    throw new ImportError('Não foi possível guardar os dados importados.', { cause: error })
+    throw new ImportError('Could not save the imported data.', { cause: error })
   }
 
   return { ...exportData, data: mergedData }

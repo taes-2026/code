@@ -27,33 +27,34 @@ onBeforeUnmount(() => {
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-mode-title">
       <header class="header">
         <div>
-          <h2 id="import-mode-title">Como queres importar?</h2>
+          <h2 id="import-mode-title">How do you want to import?</h2>
           <p class="subtitle">{{ fileName }}</p>
         </div>
-        <button class="close-btn" type="button" aria-label="Fechar" @click="emit('cancel')">
+        <button class="close-btn" type="button" aria-label="Close" @click="emit('cancel')">
           ×
         </button>
       </header>
 
       <div class="body">
         <button type="button" class="option" @click="emit('select', 'merge')">
-          <span class="option-title">Juntar aos dados atuais (merge)</span>
+          <span class="option-title">Merge with the current data (merge)</span>
           <span class="option-description">
-            Mantém os dados existentes e adiciona os do ficheiro. Itens repetidos são ignorados e,
-            em caso de conflito, fica a versão mais recente.
+            Keeps the existing data and adds the data from the file. Repeated items are ignored and,
+            on conflict, the most recent version wins.
           </span>
         </button>
 
         <button type="button" class="option option-danger" @click="emit('select', 'overwrite')">
-          <span class="option-title">Substituir todos os dados (overwrite)</span>
+          <span class="option-title">Replace all data (overwrite)</span>
           <span class="option-description">
-            Apaga os dados atuais e usa apenas os do ficheiro. Esta ação não pode ser desfeita.
+            Deletes the current data and uses only the data from the file. This action cannot be
+            undone.
           </span>
         </button>
       </div>
 
       <footer class="footer">
-        <button type="button" class="btn-secondary" @click="emit('cancel')">Cancelar</button>
+        <button type="button" class="btn-secondary" @click="emit('cancel')">Cancel</button>
       </footer>
     </div>
   </div>
