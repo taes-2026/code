@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import EditItemDialog from '@/components/EditItemDialog.vue'
 import ExpirationAlert from '@/components/ExpirationAlert.vue'
 import ImportModeDialog from '@/components/ImportModeDialog.vue'
 import { CATEGORIES, UNITS } from '@/domain/items'
 import { DIETS } from '@/domain/diet'
 import { findAll as findAllProfiles, getActiveProfile, switchProfile } from '@/services/profiles'
-import { findAll, subscribe } from '@/services/items'
+import { findAll, subscribe, update as updateItem } from '@/services/items'
 import { exportAppData } from '@/services/export'
 import { importAppData, mergeAppData, parseAppDataExport } from '@/services/import'
 import { useBookmarks } from '@/stores/bookmarks'
 import { useShoppingList } from '@/stores/shoppingList'
-import type { InventoryItem } from '@/types/item'
+import type { InventoryItem, ItemForm } from '@/types/item'
 import type { Profile } from '@/types/profile'
 
 const router = useRouter()
@@ -27,6 +28,9 @@ const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const importError = ref('')
 const pendingImport = ref<{ fileName: string; contents: string } | null>(null)
+const editingItem = ref<InventoryItem | null>(null)
+const editError = ref('')
+const editMessage = ref('')
 
 let unsubscribe: (() => void) | undefined
 let clock: ReturnType<typeof setInterval> | undefined
@@ -62,6 +66,41 @@ function settings() {
 
 function addProduct() {
   router.push({ name: 'product-entry' })
+}
+
+function editItem(item: InventoryItem) {
+  editError.value = ''
+  editMessage.value = ''
+  editingItem.value = item
+}
+
+function cancelEdit() {
+  editingItem.value = null
+  editError.value = ''
+}
+
+function saveItem(form: ItemForm) {
+  const item = editingItem.value
+
+  if (!item) return
+
+  editError.value = ''
+
+  try {
+    const updated = updateItem(item.id, form)
+
+    if (!updated) {
+      editError.value = 'Este item já não existe na despensa.'
+
+      return
+    }
+
+    items.value = findAll()
+    editingItem.value = null
+    editMessage.value = `Item "${updated.name}" atualizado com sucesso.`
+  } catch {
+    editError.value = 'Não foi possível guardar as alterações.'
+  }
 }
 
 function addCategory() {
@@ -201,6 +240,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
       <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
       <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
       <p v-if="importError" class="error" role="alert">{{ importError }}</p>
+      <p v-if="editMessage" class="edit-message" role="status">{{ editMessage }}</p>
 
       <h2>Dispensa</h2>
       <p v-if="items.length === 0">Sem comida na sua dispensa</p>
@@ -211,6 +251,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
             <th>Categoria</th>
             <th>Quantidade</th>
             <th>Validade</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -219,10 +260,29 @@ function applyImport(mode: 'merge' | 'overwrite') {
             <td>{{ CATEGORIES[item.category] ?? item.category }}</td>
             <td>{{ item.quantity }} {{ UNITS[item.unit] ?? item.unit }}</td>
             <td>{{ formatDate(item.expirationDate) }}</td>
+            <td>
+              <button
+                type="button"
+                class="edit"
+                :aria-label="`Editar ${item.name}`"
+                @click="editItem(item)"
+              >
+                Editar
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
     </main>
+
+    <EditItemDialog
+      v-if="editingItem"
+      :key="editingItem.id"
+      :item="editingItem"
+      :error="editError"
+      @cancel="cancelEdit"
+      @confirm="saveItem"
+    />
 
     <ImportModeDialog
       v-if="pendingImport"
@@ -316,7 +376,8 @@ main {
 }
 
 .export-message,
-.import-message {
+.import-message,
+.edit-message {
   color: var(--color-primary);
   font-size: 0.875rem;
   margin-bottom: 1rem;
@@ -336,6 +397,21 @@ td {
   text-align: left;
   padding: 0.5rem;
   border-bottom: 1px solid var(--color-border);
+}
+
+td .edit {
+  width: auto;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.85rem;
+}
+
+td .edit:hover {
+  background: #f1f5f9;
 }
 
 @media (min-width: 768px) {
