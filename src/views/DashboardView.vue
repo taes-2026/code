@@ -238,15 +238,17 @@ function applyImport(mode: 'merge' | 'overwrite') {
         <button class="recipe" @click="recipies">Search recipes</button>
         <button class="recipe" @click="bookmarks">Saved recipes</button>
         <button class="shopping" @click="shoppingList">Shopping list</button>
-        <button class="secondary" @click="onExport">Export data</button>
-        <input
-          ref="importInput"
-          class="file-input"
-          type="file"
-          accept="application/json,.json"
-          @change="onImport"
-        />
-        <button class="secondary" @click="chooseImportFile">Import data</button>
+        <div class="data-actions">
+          <button class="secondary" @click="onExport">Export data</button>
+          <input
+            ref="importInput"
+            class="file-input"
+            type="file"
+            accept="application/json,.json"
+            @change="onImport"
+          />
+          <button class="secondary" @click="chooseImportFile">Import data</button>
+        </div>
       </div>
 
       <p v-if="exportMessage" class="export-message" role="status">{{ exportMessage }}</p>
@@ -382,6 +384,12 @@ main {
   width: auto;
   margin-top: 1rem;
   padding-inline: 1.25rem;
+}
+
+.data-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 1rem;
 }
 
 .error {
