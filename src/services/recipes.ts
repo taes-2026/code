@@ -1,6 +1,11 @@
 import { getActiveProfile } from '@/services/profiles'
 import { findAll } from '@/services/items'
 import { find, save } from '@/lib/storage'
+import {
+  buildRecipeSearchKey,
+  getFreshRecipeSearch,
+  saveRecipeSearch,
+} from '@/services/recipeSearchCache'
 import type { InventoryItem } from '@/types/item'
 import {
   enrichRecipeWithOverlap,
@@ -76,29 +81,39 @@ export async function searchRecipes(
     }
   }
 
-  let data: ComplexSearchResponse
+  const cacheKey = buildRecipeSearchKey(params)
+  let results = getFreshRecipeSearch(cacheKey)
 
-  try {
-    const response = await fetch(`https://api.spoonacular.com/recipes/complexSearch?${params}`, {
-      headers: { 'x-api-key': apiKey },
-    })
+  if (!results) {
+    try {
+      const response = await fetch(`https://api.spoonacular.com/recipes/complexSearch?${params}`, {
+        headers: { 'x-api-key': apiKey },
+      })
 
-    if (!response.ok) throw new Error(`Erro ao obter receitas (${response.status})`)
+      if (!response.ok) throw new Error(`Erro ao obter receitas (${response.status})`)
 
-    data = await response.json()
-  } catch (error) {
-    if (
-      (typeof navigator !== 'undefined' && !navigator.onLine) ||
-      error instanceof TypeError
-    ) {
-      throw new Error('Sem ligação à internet. Não é possível procurar novas receitas offline.')
+      const data: ComplexSearchResponse = await response.json()
+
+      if (!Array.isArray(data.results)) throw new Error('Resposta inesperada ao obter receitas.')
+
+      results = data.results
+    } catch (error) {
+      if (
+        (typeof navigator !== 'undefined' && !navigator.onLine) ||
+        error instanceof TypeError
+      ) {
+        throw new Error('Sem ligação à internet. Não é possível procurar novas receitas offline.')
+      }
+      throw error
     }
-    throw error
+
+    // Uma pesquisa sem resultados não fica em cache, para voltar a tentar da próxima vez.
+    if (results.length > 0) saveRecipeSearch(cacheKey, results)
   }
 
   const bannedItems = (profile?.restrictions ?? []).map((r) => r.trim().toLowerCase()).filter(Boolean)
 
-  const filteredRecipes = data.results.filter((r) => {
+  const filteredRecipes = results.filter((r) => {
     const text = [r.title, ...(r.usedIngredients ?? []).map((i) => i.original)]
       .join(' ')
       .toLowerCase()
