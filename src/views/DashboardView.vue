@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import EditItemDialog from '@/components/EditItemDialog.vue'
 import ExpirationAlert from '@/components/ExpirationAlert.vue'
 import ImportModeDialog from '@/components/ImportModeDialog.vue'
 import { CATEGORIES, UNITS } from '@/domain/items'
 import { DIETS } from '@/domain/diet'
 import { findAll as findAllProfiles, getActiveProfile, switchProfile } from '@/services/profiles'
-import { findAll, subscribe } from '@/services/items'
+import { findAll, subscribe, update as updateItem } from '@/services/items'
 import { exportAppData } from '@/services/export'
 import { importAppData, mergeAppData, parseAppDataExport } from '@/services/import'
 import { useBookmarks } from '@/stores/bookmarks'
 import { useShoppingList } from '@/stores/shoppingList'
-import type { InventoryItem } from '@/types/item'
+import type { InventoryItem, ItemForm } from '@/types/item'
 import type { Profile } from '@/types/profile'
 
 const router = useRouter()
@@ -27,6 +28,9 @@ const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const importError = ref('')
 const pendingImport = ref<{ fileName: string; contents: string } | null>(null)
+const editingItem = ref<InventoryItem | null>(null)
+const editError = ref('')
+const editMessage = ref('')
 
 let unsubscribe: (() => void) | undefined
 let clock: ReturnType<typeof setInterval> | undefined
@@ -64,6 +68,41 @@ function addProduct() {
   router.push({ name: 'product-entry' })
 }
 
+function editItem(item: InventoryItem) {
+  editError.value = ''
+  editMessage.value = ''
+  editingItem.value = item
+}
+
+function cancelEdit() {
+  editingItem.value = null
+  editError.value = ''
+}
+
+function saveItem(form: ItemForm) {
+  const item = editingItem.value
+
+  if (!item) return
+
+  editError.value = ''
+
+  try {
+    const updated = updateItem(item.id, form)
+
+    if (!updated) {
+      editError.value = 'This item is no longer in the pantry.'
+
+      return
+    }
+
+    items.value = findAll()
+    editingItem.value = null
+    editMessage.value = `Item "${updated.name}" updated successfully.`
+  } catch {
+    editError.value = 'Could not save the changes.'
+  }
+}
+
 function addCategory() {
   router.push({ name: 'category-entry' })
 }
@@ -87,8 +126,7 @@ function onExport() {
     exportError.value = ''
   } catch (error) {
     exportMessage.value = ''
-    exportError.value =
-      error instanceof Error ? error.message : 'Could not export the data.'
+    exportError.value = error instanceof Error ? error.message : 'Could not export the data.'
   }
 }
 
@@ -121,8 +159,7 @@ async function onImport(event: Event) {
     parseAppDataExport(contents)
     pendingImport.value = { fileName: file.name, contents }
   } catch (error) {
-    importError.value =
-      error instanceof Error ? error.message : 'Could not read the import file.'
+    importError.value = error instanceof Error ? error.message : 'Could not read the import file.'
   }
 }
 
@@ -157,8 +194,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
     exportMessage.value = ''
     exportError.value = ''
   } catch (error) {
-    importError.value =
-      error instanceof Error ? error.message : 'Could not import the data.'
+    importError.value = error instanceof Error ? error.message : 'Could not import the data.'
   }
 }
 </script>
@@ -169,7 +205,12 @@ function applyImport(mode: 'merge' | 'overwrite') {
       <h1>Dashboard</h1>
       <div class="profile-controls">
         <label for="profile-select" class="profile-label">Profile:</label>
-        <select id="profile-select" class="profile-select" :value="profile?.id" @change="onSwitchProfile">
+        <select
+          id="profile-select"
+          class="profile-select"
+          :value="profile?.id"
+          @change="onSwitchProfile"
+        >
           <option v-for="p in profiles" :key="p.id" :value="p.id">
             {{ p.name }} ({{ DIETS[p.diet] ?? p.diet }})
           </option>
@@ -183,17 +224,28 @@ function applyImport(mode: 'merge' | 'overwrite') {
 
       <p class="welcome-text">
         Welcome, <strong>{{ profile?.name }}</strong>
-        <span v-if="profile" class="profile-diet-badge">({{ DIETS[profile.diet] ?? profile.diet }})</span>
+        <span v-if="profile" class="profile-diet-badge"
+          >({{ DIETS[profile.diet] ?? profile.diet }})</span
+        >
       </p>
 
-      <div class="action-buttons" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+      <div
+        class="action-buttons"
+        style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px"
+      >
         <button class="add" @click="addProduct">Add product</button>
         <button class="add" @click="addCategory">Add category</button>
         <button class="recipe" @click="recipies">Search recipes</button>
         <button class="recipe" @click="bookmarks">Saved recipes</button>
         <button class="shopping" @click="shoppingList">Shopping list</button>
         <button class="secondary" @click="onExport">Export data</button>
-        <input ref="importInput" class="file-input" type="file" accept="application/json,.json" @change="onImport" />
+        <input
+          ref="importInput"
+          class="file-input"
+          type="file"
+          accept="application/json,.json"
+          @change="onImport"
+        />
         <button class="secondary" @click="chooseImportFile">Import data</button>
       </div>
 
@@ -201,6 +253,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
       <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
       <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
       <p v-if="importError" class="error" role="alert">{{ importError }}</p>
+      <p v-if="editMessage" class="edit-message" role="status">{{ editMessage }}</p>
 
       <h2>Pantry</h2>
       <p v-if="items.length === 0">No food in your pantry</p>
@@ -211,6 +264,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
             <th>Category</th>
             <th>Quantity</th>
             <th>Expiry date</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -219,10 +273,29 @@ function applyImport(mode: 'merge' | 'overwrite') {
             <td>{{ CATEGORIES[item.category] ?? item.category }}</td>
             <td>{{ item.quantity }} {{ UNITS[item.unit] ?? item.unit }}</td>
             <td>{{ formatDate(item.expirationDate) }}</td>
+            <td>
+              <button
+                type="button"
+                class="edit"
+                :aria-label="`Edit ${item.name}`"
+                @click="editItem(item)"
+              >
+                Edit
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
     </main>
+
+    <EditItemDialog
+      v-if="editingItem"
+      :key="editingItem.id"
+      :item="editingItem"
+      :error="editError"
+      @cancel="cancelEdit"
+      @confirm="saveItem"
+    />
 
     <ImportModeDialog
       v-if="pendingImport"
@@ -316,7 +389,8 @@ main {
 }
 
 .export-message,
-.import-message {
+.import-message,
+.edit-message {
   color: var(--color-primary);
   font-size: 0.875rem;
   margin-bottom: 1rem;
@@ -336,6 +410,21 @@ td {
   text-align: left;
   padding: 0.5rem;
   border-bottom: 1px solid var(--color-border);
+}
+
+td .edit {
+  width: auto;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.85rem;
+}
+
+td .edit:hover {
+  background: #f1f5f9;
 }
 
 @media (min-width: 768px) {

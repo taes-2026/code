@@ -41,6 +41,38 @@ export function create(form: ItemForm): InventoryItem {
 
   return item
 }
+
+/**
+ * Changes the details of an item that is already in the pantry. The id,
+ * barcode and creation date are preserved so the item keeps its identity.
+ * Returns null when the item no longer exists.
+ */
+export function update(id: string, form: ItemForm): InventoryItem | null {
+  const items = findAll()
+  const index = items.findIndex((item) => item.id === id)
+  const current = items[index]
+
+  if (!current) return null
+
+  const barcode = form.barcode?.trim()
+
+  const updated: InventoryItem = {
+    ...current,
+    name: form.name.trim(),
+    category: form.category,
+    quantity: form.quantity,
+    unit: form.unit,
+    expirationDate: form.expirationDate,
+    ...(barcode ? { barcode } : {}),
+    updatedAt: new Date().toISOString(),
+  }
+
+  items[index] = updated
+  save('items', items)
+
+  return updated
+}
+
 export function subscribe(listener: (items: InventoryItem[]) => void): () => void {
   return subscribeStored('items', listener)
 }
