@@ -388,7 +388,7 @@ main {
 
 .data-actions {
   display: flex;
-  gap: 10px;
+  gap: 16px;
   margin-top: 1rem;
 }
 
