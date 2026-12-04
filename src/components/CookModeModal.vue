@@ -36,6 +36,7 @@ const pantry = ref<InventoryItem[]>(findAllItems())
 const pantryIndex = computed(() => buildPantryIndex(pantry.value))
 const notUpdatedIngredients = ref<ConsumedIngredient[]>([])
 const pantryUpdateFailed = ref(false)
+const pantrySkipped = ref(false)
 const removedSummary = ref('')
 const adjustingQuantities = ref(false)
 const consumedRows = ref<ConsumedQuantityRow[]>([])
@@ -80,7 +81,13 @@ function confirmConsumedQuantities(rows: ConsumedQuantityRow[]) {
   finish(rows)
 }
 
-function finish(rows: readonly ConsumedQuantityRow[]) {
+/** Finishes the meal without deducting anything from the pantry. */
+function skipPantryUpdate() {
+  adjustingQuantities.value = false
+  finish([], true)
+}
+
+function finish(rows: readonly ConsumedQuantityRow[], skipPantry = false) {
   if (completed.value) return
 
   try {
@@ -89,20 +96,24 @@ function finish(rows: readonly ConsumedQuantityRow[]) {
     console.error('[preparations] não foi possível registar a preparação', error)
   }
 
-  try {
-    const { items, removed, notUpdated } = updatePantryAfterMeal(toConsumedQuantities(rows))
+  if (skipPantry) {
+    pantrySkipped.value = true
+  } else {
+    try {
+      const { items, removed, notUpdated } = updatePantryAfterMeal(toConsumedQuantities(rows))
 
-    pantry.value = items
-    notUpdatedIngredients.value = notUpdated
-    removedSummary.value = removed
-      .map(
-        (ingredient) =>
-          `${ingredient.name} −${ingredient.amount}${ingredient.unit ? ` ${ingredient.unit}` : ''}`,
-      )
-      .join(' · ')
-  } catch (error) {
-    console.error('[pantry] não foi possível atualizar a despensa', error)
-    pantryUpdateFailed.value = true
+      pantry.value = items
+      notUpdatedIngredients.value = notUpdated
+      removedSummary.value = removed
+        .map(
+          (ingredient) =>
+            `${ingredient.name} −${ingredient.amount}${ingredient.unit ? ` ${ingredient.unit}` : ''}`,
+        )
+        .join(' · ')
+    } catch (error) {
+      console.error('[pantry] não foi possível atualizar a despensa', error)
+      pantryUpdateFailed.value = true
+    }
   }
 
   preparationCount.value = statsFor(props.recipe.id).count
@@ -216,6 +227,10 @@ onBeforeUnmount(() => {
               ? 'This is the first time you\'ve prepared this recipe.'
               : `You've prepared this recipe ${preparationCount} times.`
           }}
+        </p>
+
+        <p v-if="pantrySkipped" class="pantry-skipped" role="status">
+          Pantry was not updated.
         </p>
 
         <div
@@ -396,6 +411,7 @@ onBeforeUnmount(() => {
       :rows="consumedRows"
       :title="recipe.title"
       @confirm="confirmConsumedQuantities"
+      @skip="skipPantryUpdate"
       @cancel="adjustingQuantities = false"
     />
   </div>
@@ -829,6 +845,19 @@ onBeforeUnmount(() => {
   margin: 8px 0 0;
   padding-left: 20px;
   line-height: 1.5;
+}
+
+.pantry-skipped {
+  margin: 0;
+  max-width: 560px;
+  padding: 10px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 .pantry-removed {
