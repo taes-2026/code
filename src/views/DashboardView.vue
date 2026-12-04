@@ -7,7 +7,7 @@ import ImportModeDialog from '@/components/ImportModeDialog.vue'
 import { CATEGORIES, UNITS } from '@/domain/items'
 import { DIETS } from '@/domain/diet'
 import { findAll as findAllProfiles, getActiveProfile, switchProfile } from '@/services/profiles'
-import { findAll, subscribe, update as updateItem } from '@/services/items'
+import { findAll, remove as removeItem, subscribe, update as updateItem } from '@/services/items'
 import { exportAppData } from '@/services/export'
 import { importAppData, mergeAppData, parseAppDataExport } from '@/services/import'
 import { useBookmarks } from '@/stores/bookmarks'
@@ -31,6 +31,8 @@ const pendingImport = ref<{ fileName: string; contents: string } | null>(null)
 const editingItem = ref<InventoryItem | null>(null)
 const editError = ref('')
 const editMessage = ref('')
+const removeError = ref('')
+const removeMessage = ref('')
 
 let unsubscribe: (() => void) | undefined
 let clock: ReturnType<typeof setInterval> | undefined
@@ -71,6 +73,8 @@ function addProduct() {
 function editItem(item: InventoryItem) {
   editError.value = ''
   editMessage.value = ''
+  removeError.value = ''
+  removeMessage.value = ''
   editingItem.value = item
 }
 
@@ -100,6 +104,31 @@ function saveItem(form: ItemForm) {
     editMessage.value = `Item "${updated.name}" updated successfully.`
   } catch {
     editError.value = 'Could not save the changes.'
+  }
+}
+
+function removeFromPantry(item: InventoryItem) {
+  removeError.value = ''
+  removeMessage.value = ''
+  editError.value = ''
+  editMessage.value = ''
+
+  if (!window.confirm(`Remove "${item.name}" from the pantry?`)) return
+
+  try {
+    const removed = removeItem(item.id)
+
+    items.value = findAll()
+
+    if (!removed) {
+      removeError.value = 'This item is no longer in the pantry.'
+
+      return
+    }
+
+    removeMessage.value = `Item "${item.name}" removed from the pantry.`
+  } catch {
+    removeError.value = 'Could not remove the item.'
   }
 }
 
@@ -256,6 +285,8 @@ function applyImport(mode: 'merge' | 'overwrite') {
       <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
       <p v-if="importError" class="error" role="alert">{{ importError }}</p>
       <p v-if="editMessage" class="edit-message" role="status">{{ editMessage }}</p>
+      <p v-if="removeMessage" class="remove-message" role="status">{{ removeMessage }}</p>
+      <p v-if="removeError" class="error" role="alert">{{ removeError }}</p>
 
       <h2>Pantry</h2>
       <p v-if="items.length === 0">No food in your pantry</p>
@@ -275,7 +306,7 @@ function applyImport(mode: 'merge' | 'overwrite') {
             <td>{{ CATEGORIES[item.category] ?? item.category }}</td>
             <td>{{ item.quantity }} {{ UNITS[item.unit] ?? item.unit }}</td>
             <td>{{ formatDate(item.expirationDate) }}</td>
-            <td>
+            <td class="actions">
               <button
                 type="button"
                 class="edit"
@@ -283,6 +314,14 @@ function applyImport(mode: 'merge' | 'overwrite') {
                 @click="editItem(item)"
               >
                 Edit
+              </button>
+              <button
+                type="button"
+                class="remove"
+                :aria-label="`Remove ${item.name}`"
+                @click="removeFromPantry(item)"
+              >
+                Remove
               </button>
             </td>
           </tr>
@@ -398,7 +437,8 @@ main {
 
 .export-message,
 .import-message,
-.edit-message {
+.edit-message,
+.remove-message {
   color: var(--color-primary);
   font-size: 0.875rem;
   margin-bottom: 1rem;
@@ -420,7 +460,14 @@ td {
   border-bottom: 1px solid var(--color-border);
 }
 
-td .edit {
+td .actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+td .edit,
+td .remove {
   width: auto;
   min-height: 36px;
   padding: 0 0.75rem;
@@ -433,6 +480,15 @@ td .edit {
 
 td .edit:hover {
   background: #f1f5f9;
+}
+
+td .remove {
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+td .remove:hover {
+  background: #fee2e2;
 }
 
 @media (min-width: 768px) {

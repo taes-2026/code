@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { find, save } from '@/lib/storage'
-import { update } from '@/services/items'
+import { remove, update } from '@/services/items'
 import type { InventoryItem, ItemForm } from '@/types/item'
 
 vi.mock('@/lib/storage', () => ({
@@ -42,6 +42,43 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('remove', () => {
+  it('remove apenas o item indicado e mantém os restantes', () => {
+    const item = makeItem()
+    const other = makeItem({
+      id: 'item-2',
+      name: 'Farinha',
+      category: 'pantry',
+      quantity: 1,
+      unit: 'kg',
+    })
+    vi.mocked(find).mockReturnValue([item, other])
+
+    const result = remove(item.id)
+
+    expect(result).toBe(true)
+    expect(save).toHaveBeenCalledWith('items', [other])
+  })
+
+  it('remove o último item da despensa', () => {
+    vi.mocked(find).mockReturnValue([makeItem()])
+
+    const result = remove('item-1')
+
+    expect(result).toBe(true)
+    expect(save).toHaveBeenCalledWith('items', [])
+  })
+
+  it('devolve false e não grava quando o item já não existe', () => {
+    vi.mocked(find).mockReturnValue([makeItem()])
+
+    const result = remove('missing')
+
+    expect(result).toBe(false)
+    expect(save).not.toHaveBeenCalled()
+  })
 })
 
 describe('update', () => {

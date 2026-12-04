@@ -73,6 +73,21 @@ export function update(id: string, form: ItemForm): InventoryItem | null {
   return updated
 }
 
+/**
+ * Removes an item from the pantry. Returns false when the item is no longer
+ * stored, so the caller can show a message instead of assuming success.
+ */
+export function remove(id: string): boolean {
+  const items = findAll()
+  const next = items.filter((item) => item.id !== id)
+
+  if (next.length === items.length) return false
+
+  save('items', next)
+
+  return true
+}
+
 export function subscribe(listener: (items: InventoryItem[]) => void): () => void {
   return subscribeStored('items', listener)
 }
