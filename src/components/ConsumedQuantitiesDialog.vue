@@ -7,7 +7,11 @@ import {
 } from '@/domain/consumption'
 
 const props = defineProps<{ rows: readonly ConsumedQuantityRow[]; title: string }>()
-const emit = defineEmits<{ confirm: [rows: ConsumedQuantityRow[]]; cancel: [] }>()
+const emit = defineEmits<{
+  confirm: [rows: ConsumedQuantityRow[]]
+  skip: []
+  cancel: []
+}>()
 
 const draft = ref<ConsumedQuantityRow[]>(props.rows.map((row) => ({ ...row })))
 
@@ -81,7 +85,8 @@ onBeforeUnmount(() => {
       <div class="body">
         <p class="intro">
           Adjust how much you used of each ingredient. The pantry is only deducted after you
-          confirm. Ingredients with no match in the pantry are not deducted.
+          confirm. Ingredients with no match in the pantry are not deducted. You can also skip
+          the update and keep your pantry unchanged.
         </p>
 
         <p v-if="draft.length === 0" class="empty">This recipe has no ingredients.</p>
@@ -144,6 +149,9 @@ onBeforeUnmount(() => {
       </div>
 
       <footer class="footer">
+        <button type="button" class="btn-skip" @click="emit('skip')">
+          Skip pantry update
+        </button>
         <button type="button" class="btn-secondary" @click="emit('cancel')">Cancel</button>
         <button type="button" class="btn-primary" @click="confirm">Confirm meal</button>
       </footer>
@@ -354,6 +362,19 @@ onBeforeUnmount(() => {
   min-height: 40px;
   padding: 0 16px;
   border-radius: 8px;
+}
+
+.btn-skip {
+  margin-right: auto;
+  padding: 0 8px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.btn-skip:hover {
+  color: #1f2937;
 }
 
 .btn-secondary {
