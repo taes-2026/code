@@ -32,6 +32,18 @@ function onCameraError(message: string) {
   notice.value = `${message} Upload a barcode image or enter the details manually.`
 }
 
+/**
+ * Builds the manual-entry location for a scanned barcode. The barcode and the
+ * scan source are always kept so the item is saved with its code, even when
+ * the public catalogue does not know the product.
+ */
+function manualEntryRoute(code: string, query: Record<string, string> = {}) {
+  return {
+    name: 'manual-entry' as const,
+    query: { barcode: code, source: 'scan', ...query },
+  }
+}
+
 async function onBarcodeDetected(rawCode: string) {
   scannerOpen.value = false
 
@@ -61,20 +73,22 @@ async function onBarcodeDetected(rawCode: string) {
     if (!product) {
       notice.value = 'Product not found in the catalogue. Enter the details manually.'
 
+      // The barcode is valid but the public catalogue has no product for it.
+      // Opening the manual form right away keeps the code on the item and
+      // saves the user from repeating the previous steps.
+      await router.push(manualEntryRoute(code, { reason: 'unlisted' }))
+
       return
     }
 
-    await router.push({
-      name: 'manual-entry',
-      query: {
+    await router.push(
+      manualEntryRoute(code, {
         name: product.name,
         category: product.category,
         quantity: String(product.quantity),
         unit: product.unit,
-        barcode: code,
-        source: 'scan',
-      },
-    })
+      }),
+    )
   } catch {
     if (lookupController !== controller) return
 

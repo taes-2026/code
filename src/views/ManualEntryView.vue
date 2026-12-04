@@ -23,8 +23,12 @@ const categoriesList = getCategories()
 // A scan sends the product name, category and standard size as query
 // parameters; the user can still adjust every field before saving.
 const scanned = route.query.source === 'scan'
+const unlisted = scanned && route.query.reason === 'unlisted'
 const scannedName = (queryValue(route.query.name) ?? '').trim().slice(0, 80)
 const barcode = readBarcode(queryValue(route.query.barcode))
+const unlistedNotice = barcode
+  ? `Barcode ${barcode} is not listed in the catalogue. Enter the product details to add it manually.`
+  : 'The product is not listed in the catalogue. Enter the product details to add it manually.'
 
 const form = reactive<ItemEntryForm>({
   name: scannedName,
@@ -39,7 +43,9 @@ const loading = ref(false)
 const notice = scanned
   ? scannedName
     ? 'Product found in the catalogue. Check the details before saving.'
-    : 'Could not get the product details. Fill in the fields and keep the barcode.'
+    : unlisted
+      ? unlistedNotice
+      : 'Could not get the product details. Fill in the fields and keep the barcode.'
   : ''
 
 function queryValue(value: unknown): string | undefined {
