@@ -32,6 +32,10 @@ Rust toolchain.
 ./scripts/dev.sh
 ```
 
+That's all you need: the script starts everything, so once it is running just
+open http://localhost:5173 in your browser. Press Ctrl+C in the terminal to
+stop it.
+
 The script:
 
 - opens a dashboard with a fixed header and a bordered box per process, each
