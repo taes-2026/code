@@ -45,7 +45,7 @@ describe('toRecipeDetails', () => {
     expect(details.extendedIngredients[0]).toEqual({
       id: 1,
       name: 'Tomate',
-      original: '2 unit',
+      original: '2 unit Tomate',
       amount: 2,
       unit: 'unit',
       image: '',
