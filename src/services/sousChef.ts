@@ -151,7 +151,7 @@ export function toRecipeDetails(response: SousChefResponse): RecipeDetails {
     extendedIngredients: recipe.ingredients.map((ingredient, index) => ({
       id: index + 1,
       name: ingredient.name,
-      original: `${formatQuantity(ingredient.quantity)} ${unitLabel(ingredient.unit)}`,
+      original: `${formatQuantity(ingredient.quantity)} ${unitLabel(ingredient.unit)} ${ingredient.name}`,
       amount: ingredient.quantity,
       unit: ingredient.unit,
       image: '',
